@@ -1,0 +1,145 @@
+import type { Trip } from "@/lib/types"
+
+/** Fictional itinerary used only by the demo Instructions walkthrough. */
+export const sampleChatgptTrip: Trip = {
+  id: "demo-penang-weekend",
+  title: "Penang weekend",
+  destination: "Penang, Malaysia",
+  summary: "Sample itinerary from the demo ChatGPT walkthrough. Two easy days in George Town. Not a family trip.",
+  start: "2027-03-13",
+  end: "2027-03-14",
+  party: "Two friends",
+  currency: "MYR",
+  links: [],
+  people: [
+    { id: "penang-mei", name: "Mei", note: "Sample traveller" },
+    { id: "penang-raj", name: "Raj", note: "Sample traveller" },
+  ],
+  places: [
+    { id: "penang-airport", name: "Penang International Airport", lat: 5.29714, lng: 100.27686, address: "Bayan Lepas" },
+    { id: "penang-hotel", name: "George Town heritage hotel", lat: 5.41413, lng: 100.32875, address: "George Town" },
+    { id: "penang-clan", name: "Cheong Fatt Tze Mansion", lat: 5.42139, lng: 100.33528, address: "Leith Street" },
+    { id: "penang-food", name: "Gurney Drive hawker centre", lat: 5.43756, lng: 100.30964, address: "Gurney Drive" },
+    { id: "penang-hill", name: "Penang Hill", lat: 5.4085, lng: 100.277, address: "Air Itam" },
+  ],
+  days: [
+    {
+      id: "penang-d1",
+      date: "2027-03-13",
+      label: "Day 1",
+      title: "Arrive and walk George Town",
+      route: "Airport → George Town",
+      stops: [
+        {
+          id: "penang-d1-land",
+          time: "11:20 am",
+          title: "Land in Penang",
+          kind: "flight",
+          status: "planned",
+          placeId: "penang-airport",
+          notes: "Sample stop. Flight number is not booked.",
+        },
+        {
+          id: "penang-d1-hotel",
+          time: "1:00 pm",
+          title: "Drop bags at the hotel",
+          kind: "stay",
+          status: "planned",
+          placeId: "penang-hotel",
+        },
+        {
+          id: "penang-d1-clan",
+          time: "3:30 pm",
+          title: "Cheong Fatt Tze Mansion",
+          kind: "activity",
+          status: "planned",
+          placeId: "penang-clan",
+          notes: "Book a tour only after checking the day's times.",
+        },
+        {
+          id: "penang-d1-dinner",
+          time: "7:00 pm",
+          title: "Dinner at Gurney Drive",
+          kind: "meal",
+          status: "planned",
+          placeId: "penang-food",
+        },
+      ],
+    },
+    {
+      id: "penang-d2",
+      date: "2027-03-14",
+      label: "Day 2",
+      title: "Penang Hill, then fly home",
+      route: "George Town → Penang Hill → Airport",
+      stops: [
+        {
+          id: "penang-d2-hill",
+          time: "9:00 am",
+          title: "Penang Hill",
+          kind: "activity",
+          status: "planned",
+          placeId: "penang-hill",
+          notes: "Go early. The funicular queue grows later.",
+        },
+        {
+          id: "penang-d2-fly",
+          time: "4:10 pm",
+          title: "Fly home",
+          kind: "flight",
+          status: "planned",
+          placeId: "penang-airport",
+        },
+      ],
+    },
+  ],
+  stays: [
+    {
+      id: "penang-stay",
+      name: "George Town heritage hotel",
+      placeId: "penang-hotel",
+      who: "Everyone",
+      checkIn: "2027-03-13",
+      checkOut: "2027-03-14",
+      notes: "Sample stay. No confirmation number.",
+      confirmation: "",
+    },
+  ],
+  budget: [],
+  flights: [
+    {
+      id: "penang-fl-in",
+      group: "Everyone",
+      from: "Singapore (SIN)",
+      to: "Penang (PEN)",
+      departDate: "2027-03-13",
+      departTime: "10:15 am",
+      arriveDate: "2027-03-13",
+      arriveTime: "11:20 am",
+      notes: "Sample flight. Not booked.",
+    },
+    {
+      id: "penang-fl-out",
+      group: "Everyone",
+      from: "Penang (PEN)",
+      to: "Singapore (SIN)",
+      departDate: "2027-03-14",
+      departTime: "4:10 pm",
+      arriveDate: "2027-03-14",
+      arriveTime: "5:20 pm",
+      notes: "Sample flight. Not booked.",
+    },
+  ],
+  todos: [
+    {
+      id: "demo-penang-todo",
+      title: "Demo data: check Penang Hill opening time",
+      done: false,
+      category: "Preparation",
+      notes: "Sample to-do that arrived with the sample itinerary.",
+    },
+  ],
+}
+
+export const sampleChatgptPrompt =
+  "Plan a two-day Penang weekend for Mei and Raj, 13–14 March 2027. Keep the days easy: land late morning, walk George Town, eat at Gurney Drive, visit Penang Hill the next morning, and fly home in the afternoon. Return a readysetroam trip I can import. Leave confirmation numbers blank, and mark anything that is not booked as planned."
