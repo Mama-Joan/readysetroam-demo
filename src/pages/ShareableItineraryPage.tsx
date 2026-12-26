@@ -17,7 +17,10 @@ export function ShareableItineraryPage() {
   const [openDay, setOpenDay] = useState(shareableHokkaido.days[1]?.id ?? shareableHokkaido.days[0].id)
   const [openStop, setOpenStop] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const shareUrl = useMemo(() => `${window.location.origin}${shareableHokkaido.path}`, [])
+  const shareUrl = useMemo(
+    () => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${shareableHokkaido.path}`,
+    [],
+  )
 
   async function copyLink() {
     try {
