@@ -24,7 +24,10 @@ import { dayColor, trackColor } from "@/lib/colors"
 import { addDays, formatDay, formatMoney, formatRange, nightsBetween, placeById, safeHref, tripTiming, uid } from "@/lib/format"
 import { groupBalances, lineShare } from "@/lib/money"
 import { nightRows } from "@/lib/nights"
-import { isPublishedTrip, useTrips } from "@/lib/store"
+import { previewRainChange, previewRestRevision } from "@/lib/demoRefine"
+import { planRationale } from "@/lib/familyContext"
+import { useFamily } from "@/lib/familyStore"
+import { isPublishedTrip, resolveTrip, useTrips } from "@/lib/store"
 import type { BudgetLine, Day, Flight, Person, Place, Stay, Stop, StopKind, Trip } from "@/lib/types"
 
 const kindLabel: Record<StopKind, string> = {
@@ -101,8 +104,13 @@ function flightNeedsDetail(flight: Flight) {
 
 export function TripPage() {
   const { tripId } = useParams()
-  const { trips, updateTrip, resetTrip, cloud } = useTrips()
-  const trip = trips.find((item) => item.id === tripId)
+  const { trips, updateTrip, addTrip, resetTrip, cloud } = useTrips()
+  const family = useFamily()
+  const resolved = resolveTrip(tripId, trips)
+  const trip = resolved?.trip
+  const example = Boolean(resolved?.example)
+  const [groupFilter, setGroupFilter] = useState("All travellers")
+  const [refine, setRefine] = useState<{ title: string; messages: string[]; trip: Trip } | null>(null)
   const [trackedId, setTrackedId] = useState(tripId)
   const [dayId, setDayId] = useState(trip?.days[0]?.id ?? "")
   const [selectedStop, setSelectedStop] = useState<string>()
@@ -179,6 +187,10 @@ export function TripPage() {
   }
 
   const commit = (next: Trip, message = "Saved on this device") => {
+    if (example) {
+      toast.message("Save this example itinerary before editing it.")
+      return
+    }
     void updateTrip(next).then(() => toast.success(cloud ? "Saved to cloud" : message)).catch(e => toast.error(String(e.message ?? e)))
   }
 
@@ -259,9 +271,18 @@ export function TripPage() {
             {formatRange(trip.start, trip.end)} · {trip.party}
           </p>
           <p className="mt-3 max-w-2xl text-sm leading-6">{trip.summary}</p>
+          {example ? <p className="mt-2 text-sm font-medium text-primary">Example itinerary. Save it from the planner before editing.</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          {isPublishedTrip(trip.id) ? (
+          <Button asChild variant="outline">
+            <Link to="/share/melbourne-family">Share itinerary</Link>
+          </Button>
+          {example ? (
+            <Button type="button" onClick={() => void addTrip(trip).then(() => toast.success("Itinerary saved in My trips")).catch((error) => toast.error(String(error.message ?? error)))}>
+              Save itinerary
+            </Button>
+          ) : null}
+          {isPublishedTrip(trip.id) && !example ? (
             <Button
               type="button"
               variant="outline"
@@ -276,8 +297,32 @@ export function TripPage() {
         </div>
       </div>
       <p className="mt-4 text-sm text-muted-foreground">
-        Changes are saved in this browser. Reset demo puts the bundled trips back.
+        {example ? "This is the example itinerary. It is not in My trips until you save it." : "Changes are saved in this browser. Reset demo clears saved demo trips and family edits."}
       </p>
+      {!example ? (
+        <section className="mt-4 rounded-3xl border bg-card p-4 shadow-sm">
+          <h2 className="text-xl">Ask to refine this plan</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Sample planner responses only. Nothing changes until you apply a preview.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => { const next = previewRainChange(current); setRefine({ title: "Rain on the zoo day", messages: next.messages, trip: next.trip }) }}>Preview a rainy zoo day</Button>
+            <Button type="button" variant="outline" onClick={() => { const next = previewRestRevision(current); setRefine({ title: "Chloe rest by 13:00", messages: next.messages, trip: next.trip }) }}>Preview Chloe rest by 13:00</Button>
+          </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-medium">Why this works for your family</summary>
+            <ul className="mt-2 grid gap-1 text-sm">{planRationale(family, family.context.rainApplied).map((line) => <li key={line.text}>{line.text}</li>)}</ul>
+          </details>
+          {refine ? (
+            <div className="mt-3 rounded-2xl border p-3 text-sm">
+              <p className="font-medium">{refine.title}</p>
+              <ul className="mt-2 grid gap-1">{refine.messages.map((message) => <li key={message}>{message}</li>)}</ul>
+              <div className="mt-3 flex gap-2">
+                <Button type="button" onClick={() => { commit(refine.trip, "Plan updated on this device"); if (refine.title.startsWith("Rain")) family.markRainApplied(); if (refine.title.startsWith("Chloe")) family.markRestRevision(); setRefine(null) }}>Apply</Button>
+                <Button type="button" variant="outline" onClick={() => setRefine(null)}>Cancel</Button>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       {trip.links.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-2">
           {trip.links.map((link) => {
@@ -311,6 +356,9 @@ export function TripPage() {
             <Button type="button" variant={wholeTrip ? "default" : "outline"} onClick={() => setWholeTrip(true)}>
               Whole trip
             </Button>
+            {["All travellers", "Parents & kids", "Grandparents"].map((item) => (
+              <Button key={item} type="button" size="sm" variant={groupFilter === item ? "default" : "outline"} onClick={() => setGroupFilter(item)}>{item}</Button>
+            ))}
             <Button type="button" variant="outline" onClick={() => setStopDraft({ dayId: day.id, stop: blankStop(), creating: true })}>
               Add a stop
             </Button>
@@ -394,8 +442,8 @@ export function TripPage() {
                   This day is empty. Add a flight, a meal, a hotel check-in, or a walk.
                 </div>
               ) : (
-                <div className={`mt-3 grid gap-3 ${tracksFor(day.stops).length > 1 ? "xl:grid-cols-2" : ""}`}>
-                  {tracksFor(day.stops).map((track) => (
+                <div className={`mt-3 grid gap-3 ${tracksFor(day.stops.filter((stop) => groupFilter === "All travellers" || !stop.who || stop.who === "Together" || stop.who === groupFilter)).length > 1 ? "xl:grid-cols-2" : ""}`}>
+                  {tracksFor(day.stops.filter((stop) => groupFilter === "All travellers" || !stop.who || stop.who === "Together" || stop.who === groupFilter)).map((track) => (
                     <div className="min-w-0" key={track.name || "together"}>
                       {track.name ? (
                         <p className="mb-2 flex items-center gap-2 text-sm font-medium">
@@ -641,7 +689,7 @@ export function TripPage() {
           )}
           {trip.budget.length === 0 ? (
             <div className="rounded-3xl border border-dashed bg-card px-4 py-8 text-sm text-muted-foreground">
-              No money recorded yet. Add rooms, flights, or the activities you have already paid.
+              No expenses recorded yet. Planning estimates stay separate from this ledger.
             </div>
           ) : (
             <ul className="overflow-hidden rounded-3xl border bg-card">
@@ -671,7 +719,7 @@ export function TripPage() {
 
         <TabsContent value="people" className="mt-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">The group for this trip. A different trip keeps its own list. Days can split by these names.</p>
+            <p className="text-sm text-muted-foreground">These are the travellers selected for this trip. Reusable family profiles live in <Link className="text-primary underline" to="/family">My family</Link>.</p>
             <Button type="button" onClick={() => setPersonDraft({ person: blankPerson(), creating: true })}>
               Add a person
             </Button>

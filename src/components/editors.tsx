@@ -663,10 +663,10 @@ export function TripDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <Field label="Trip name">
-            <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Penang with the cousins" />
+            <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Melbourne with the family" />
           </Field>
           <Field label="Destination">
-            <Input value={destination} onChange={(event) => setDestination(event.target.value)} placeholder="Penang" />
+            <Input value={destination} onChange={(event) => setDestination(event.target.value)} placeholder="Melbourne" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="First day">
@@ -786,7 +786,7 @@ export function DayDialog({
             <Input
               value={draft.route}
               onChange={(event) => setDraft({ ...draft, route: event.target.value })}
-              placeholder="Kiroro / Hakodate → Otaru"
+              placeholder="Southbank → Melbourne Zoo"
             />
           </Field>
           <Field label="How you get there">
@@ -877,7 +877,7 @@ export function FlightDialog({
         </DialogHeader>
         <div className="grid gap-3">
           <Field label="Flight group">
-            <Input value={draft.group} onChange={(event) => setDraft({ ...draft, group: event.target.value })} list="flight-groups" placeholder="Joan" />
+            <Input value={draft.group} onChange={(event) => setDraft({ ...draft, group: event.target.value })} list="flight-groups" placeholder="Everyone" />
             <datalist id="flight-groups">
               {groups.map((group) => (
                 <option key={group} value={group} />
