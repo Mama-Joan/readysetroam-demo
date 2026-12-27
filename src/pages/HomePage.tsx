@@ -4,13 +4,20 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { DEMO_TRIP_ID, melbourneTrip } from "@/data/demoMelbourne"
 import { useFamily } from "@/lib/familyStore"
-import { formatRange } from "@/lib/format"
+import { formatRange, tripTiming, type TripTiming } from "@/lib/format"
 import { useTrips } from "@/lib/store"
+import type { Trip } from "@/lib/types"
 
 const prompts = [
   "Plan a school holiday with young kids",
   "Travelling with grandparents",
   "Keep the trip within our budget",
+]
+
+const tripGroups: { timing: TripTiming; title: string; empty: string }[] = [
+  { timing: "past", title: "Past trips", empty: "No past trips yet." },
+  { timing: "on-trip", title: "Current trips", empty: "No trip is underway today." },
+  { timing: "upcoming", title: "Upcoming trips", empty: "No upcoming trips yet." },
 ]
 
 export function HomePage() {
@@ -30,12 +37,39 @@ export function HomePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
-      <h1 className="mt-3 max-w-3xl text-4xl text-balance sm:text-5xl">Family trips, made easier.</h1>
+      <h1 className="mt-3 max-w-3xl text-4xl text-balance sm:text-5xl">My trips</h1>
       <p className="mt-4 max-w-2xl text-base text-muted-foreground">
-        Plan a holiday around everyone in your family. From the first idea to the last-minute change, ReadySetRoam helps you make the most of your time together.
+        Trips already in the plan come first, including past, current, and upcoming trips. Family planning and the next trip idea sit below them.
       </p>
 
-      <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm">
+      <section className="mt-8" id="my-trips">
+        {trips.length === 0 ? (
+          <div className="rounded-3xl border border-dashed bg-card px-4 py-8">
+            <p className="text-sm text-muted-foreground">No saved trips yet. Plan the Melbourne example, then save it here.</p>
+            <Button type="button" className="mt-4" onClick={() => start(true)}>Try the Melbourne example</Button>
+          </div>
+        ) : (
+          <div className="grid gap-6">
+            {tripGroups.map((group) => {
+              const items = trips.filter((trip) => tripTiming(trip) === group.timing)
+              return (
+                <div key={group.timing}>
+                  <h2 className="text-2xl">{group.title}</h2>
+                  {items.length === 0 ? (
+                    <p className="mt-2 text-sm text-muted-foreground">{group.empty}</p>
+                  ) : (
+                    <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {items.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8 rounded-3xl border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">Planning for your family</p>
         <h2 className="mt-2 text-2xl">{family.household.name} · {selected.length} travellers, 3 generations</h2>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -78,27 +112,17 @@ export function HomePage() {
           <Button type="button" variant="outline" onClick={() => start(true)}>Try planning this trip</Button>
         </div>
       </section>
-
-      <section className="mt-8" id="my-trips">
-        <h2 className="text-2xl">My trips</h2>
-        {trips.length === 0 ? (
-          <div className="mt-3 rounded-3xl border border-dashed bg-card px-4 py-8">
-            <p className="text-sm text-muted-foreground">No saved trips yet. Plan the Melbourne example, then save it here.</p>
-            <Button type="button" className="mt-4" onClick={() => start(true)}>Try the Melbourne example</Button>
-          </div>
-        ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {trips.map((trip) => (
-              <li key={trip.id}>
-                <Link to={`/trip/${trip.id}`} className="block rounded-3xl border bg-card p-5 shadow-sm">
-                  <h3 className="text-2xl">{trip.title}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
+  )
+}
+
+function TripCard({ trip }: { trip: Trip }) {
+  return (
+    <li>
+      <Link to={`/trip/${trip.id}`} className="block rounded-3xl border bg-card p-5 shadow-sm">
+        <h3 className="text-2xl">{trip.title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)}</p>
+      </Link>
+    </li>
   )
 }
