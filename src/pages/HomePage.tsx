@@ -45,6 +45,9 @@ export function HomePage() {
 
       <div className="mt-8 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <p>Changes stay in this browser. Reset demo puts the three bundled trips back.</p>
+        <Link to="/sample-draft" className="text-primary underline-offset-4 hover:underline">
+          Try the sample itinerary draft
+        </Link>
         <Link to="/share/hokkaido-family" className="text-primary underline-offset-4 hover:underline">
           Open the shareable Hokkaido itinerary
         </Link>

@@ -4,6 +4,7 @@ import { PeoplePage } from "@/pages/PeoplePage"
 import { TripPage } from "@/pages/TripPage"
 import { SharedTripPage } from "@/pages/SharedTripPage"
 import { InstructionsPage } from "@/pages/InstructionsPage"
+import { SampleDraftPage } from "@/pages/SampleDraftPage"
 import { ShareableItineraryPage } from "@/pages/ShareableItineraryPage"
 import { Button } from "@/components/ui/button"
 import { resetDemoStorage } from "@/lib/demoStorage"
@@ -29,6 +30,9 @@ export default function App() {
             <Link to="/instructions" className="text-sm text-muted-foreground hover:text-foreground">
               Instructions
             </Link>
+            <Link to="/sample-draft" className="text-sm text-muted-foreground hover:text-foreground">
+              Sample itinerary draft
+            </Link>
             <Link to="/share/hokkaido-family" className="text-sm text-muted-foreground hover:text-foreground">
               Shareable itinerary
             </Link>
@@ -49,6 +53,7 @@ export default function App() {
         <Route path="/people" element={<PeoplePage />} />
         <Route path="/guest" element={<SharedTripPage />} />
         <Route path="/instructions" element={<InstructionsPage />} />
+        <Route path="/sample-draft" element={<SampleDraftPage />} />
         <Route path="/share/hokkaido-family" element={<ShareableItineraryPage />} />
         <Route path="/trip/:tripId" element={<TripPage />} />
         <Route
