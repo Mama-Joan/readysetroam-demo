@@ -305,7 +305,15 @@ export function TripPage() {
           <p className="mt-2 text-sm text-muted-foreground">Sample planner responses only. Nothing changes until you apply a preview.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => { const next = previewRainChange(current); setRefine({ title: "Rain on the zoo day", messages: next.messages, trip: next.trip }) }}>Preview a rainy zoo day</Button>
-            <Button type="button" variant="outline" onClick={() => { const next = previewRestRevision(current); setRefine({ title: "Chloe rest by 13:00", messages: next.messages, trip: next.trip }) }}>Preview Chloe rest by 13:00</Button>
+            <Button type="button" variant="outline" onClick={() => {
+              const rest = family.context.overrides.chloe?.restRoutine ?? family.profiles.find((profile) => profile.memberId === "chloe")?.restRoutine
+              if (rest?.toLowerCase() !== "rest by 13:00") {
+                toast.message("Edit Chloe's rest routine to Rest by 13:00 for this trip first. The itinerary stays unchanged until you apply a preview.")
+                return
+              }
+              const next = previewRestRevision(current)
+              setRefine({ title: "Chloe rest by 13:00", messages: next.messages, trip: next.trip })
+            }}>Preview Chloe rest by 13:00</Button>
           </div>
           <details className="mt-3">
             <summary className="cursor-pointer text-sm font-medium">Why this works for your family</summary>
@@ -922,6 +930,15 @@ function flightGroupNames(trip: Trip) {
   return names
 }
 
+function stopChips(stop: Stop) {
+  const chips: string[] = []
+  const notes = `${stop.title} ${stop.notes ?? ""}`.toLowerCase()
+  if (notes.includes("rest")) chips.push("Rest break")
+  if (notes.includes("shorter") || notes.includes("seated")) chips.push("Shorter walk")
+  if (stop.status === "optional") chips.push("Optional group outing")
+  return chips
+}
+
 function ActivityNotes({ notes }: { notes: string }) {
   const parts = notes.split(/(https?:\/\/[^\s<>]+)/g)
   return <div className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
@@ -963,6 +980,11 @@ function StopCard({
           </div>
           <p className="mt-1 font-medium">{stop.title}</p>
           {place ? <p className="text-sm text-muted-foreground">{place.name}</p> : null}
+          {stopChips(stop).length ? (
+            <span className="mt-2 flex flex-wrap gap-1">
+              {stopChips(stop).map((chip) => <Badge key={chip} variant="secondary">{chip}</Badge>)}
+            </span>
+          ) : null}
         </button>
         {stop.notes ? <ActivityNotes notes={stop.notes} /> : null}
         {stop.alternatives && stop.alternatives.length > 0 ? (
