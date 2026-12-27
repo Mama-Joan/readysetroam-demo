@@ -16,7 +16,7 @@ export function HowItWorksPage() {
       <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">How it works</p>
       <h1 className="mt-2 text-4xl text-balance">A travel companion for the whole family</h1>
       <p className="mt-4 text-base text-muted-foreground">
-        Every family travels differently. ReadySetRoam helps you build a plan that makes sense for the people you're travelling with, and adjust it when real life gets in the way.
+        Every family travels differently. ReadySetRoam helps you understand the family, plan an upcoming trip, manage it, complete it, and reuse relevant feedback for the next holiday.
       </p>
       <ol className="mt-8 grid gap-4">
         {steps.map(([title, body], index) => (
@@ -27,9 +27,14 @@ export function HowItWorksPage() {
           </li>
         ))}
       </ol>
-      <Button asChild className="mt-6">
-        <Link to="/plan?example=1">Try planning our Melbourne example</Link>
-      </Button>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button asChild>
+          <Link to="/plan?example=1">Try planning our Melbourne example</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/trips">Open My trips</Link>
+        </Button>
+      </div>
       <p className="mt-4 text-sm text-muted-foreground">
         This demo uses pre-written planner responses and local data. The steps above are the intended live product journey. No live model runs here, and nothing is booked.
       </p>

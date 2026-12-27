@@ -1,24 +1,34 @@
 import { useMemo, useState } from "react"
-import { Link, Navigate, useParams } from "react-router-dom"
+import { Link, useLocation, useParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { DEMO_TRIP_ID } from "@/data/demoMelbourne"
+import { HOKKAIDO_TRIP_ID } from "@/data/demoHokkaido"
+import { formatRange } from "@/lib/format"
 import { resolveTrip, useTrips } from "@/lib/store"
 import { stopVisible, toPublicTrip, type ShareTab } from "@/lib/shareView"
 
 const tabs: ShareTab[] = ["All travellers", "Parents & kids", "Grandparents"]
 
-export function ShareRedirect() {
-  return <Navigate to="/share/melbourne-family" replace />
+function shareTripId(tripId: string | undefined, pathname: string) {
+  if (pathname.endsWith("/share/hokkaido-family") || tripId === "hokkaido-family" || tripId === HOKKAIDO_TRIP_ID) return HOKKAIDO_TRIP_ID
+  if (!tripId || tripId === "melbourne-family" || tripId === DEMO_TRIP_ID) return DEMO_TRIP_ID
+  return tripId
+}
+
+function sharePath(tripId: string) {
+  return tripId === HOKKAIDO_TRIP_ID ? "/share/hokkaido-family" : "/share/melbourne-family"
 }
 
 export function ShareableItineraryPage() {
   const { tripId } = useParams()
+  const { pathname } = useLocation()
   const { trips } = useTrips()
-  const resolved = resolveTrip(!tripId || tripId === "melbourne-family" ? DEMO_TRIP_ID : tripId, trips)
+  const resolvedId = shareTripId(tripId, pathname)
+  const resolved = resolveTrip(resolvedId, trips)
   const [tab, setTab] = useState<ShareTab>("All travellers")
   const [openDay, setOpenDay] = useState("")
   const [copied, setCopied] = useState<"yes" | "no" | "">("")
-  const shareUrl = useMemo(() => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/share/melbourne-family`, [])
+  const shareUrl = useMemo(() => `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}${sharePath(resolvedId)}`, [resolvedId])
 
   if (!resolved) {
     return (
@@ -30,6 +40,7 @@ export function ShareableItineraryPage() {
   }
 
   const view = toPublicTrip(resolved.trip, resolved.example)
+  const nights = Math.max(resolved.trip.days.length - 1, 0)
 
   async function copyLink() {
     try {
@@ -45,10 +56,10 @@ export function ShareableItineraryPage() {
       <p className="text-sm text-muted-foreground">ReadySetRoam demo · Shareable itinerary · View only</p>
       {view.example ? <p className="text-sm font-medium text-primary">Example itinerary</p> : null}
       <h1 className="text-4xl text-balance">{view.title}</h1>
-      <p>6 to 12 June 2027 · 7 days, 6 nights</p>
+      <p>{formatRange(view.start, view.end)} · {resolved.trip.days.length} days{nights ? `, ${nights} nights` : ""}</p>
       <p>{view.summary}</p>
       <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
-        Demo link opens the public sample. Edits are visible only on this device. Private family notes, ages, and money stay off this page.
+        Demo link opens the public sample. Edits are visible only on this device. Private family notes, ages, booking details, and money stay off this page.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void copyLink()}>{copied === "yes" ? "Link copied" : copied === "no" ? "Could not copy the link" : "Copy share link"}</Button>
@@ -99,11 +110,11 @@ export function ShareableItineraryPage() {
       })}
       <section className="rounded-3xl border bg-card p-4">
         <h2 className="text-2xl">Stay and flights</h2>
-        {view.stays.map((stay) => <p key={stay.name} className="mt-2 text-sm">{stay.name} · {stay.checkIn} to {stay.checkOut} · {stay.who}</p>)}
-        {view.flights.map((flight) => <p key={flight.from + flight.departDate} className="mt-2 text-sm">{flight.from} to {flight.to} · {flight.departDate} {flight.departTime} to {flight.arriveTime}</p>)}
+        {view.stays.map((stay) => <p key={stay.name + stay.checkIn} className="mt-2 text-sm">{stay.name} · {stay.checkIn} to {stay.checkOut} · {stay.who}</p>)}
+        {view.flights.map((flight) => <p key={flight.from + flight.departDate + flight.departTime} className="mt-2 text-sm">{flight.from} to {flight.to} · {flight.departDate} {flight.departTime} to {flight.arriveTime}</p>)}
       </section>
       <section className="rounded-3xl border bg-card p-4">
-        <h2 className="text-2xl">Before you go</h2>
+        <h2 className="text-2xl">{resolved.trip.id === HOKKAIDO_TRIP_ID ? "After the trip" : "Before you go"}</h2>
         <p className="mt-2 text-sm">{view.prepNote}</p>
       </section>
     </main>
