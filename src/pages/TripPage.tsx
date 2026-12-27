@@ -472,8 +472,8 @@ export function TripPage() {
                 return (
                   <li key={night.date} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
                     <span className="flex flex-col items-center">
-                      <span className={`mt-4 size-3 rounded-full ${open ? "bg-rose-400" : "bg-violet-400"}`} />
-                      <span className="mt-1 w-px flex-1 bg-violet-200" />
+                      <span className={`mt-4 size-3 rounded-full ${open ? "bg-rose-400" : "bg-emerald-700"}`} />
+                      <span className="mt-1 w-px flex-1 bg-emerald-200" />
                     </span>
                     <div className={`mb-3 rounded-3xl border px-4 py-3 ${open ? "border-rose-200 bg-rose-50" : "bg-card"}`}>
                       <p className="text-sm font-medium">{formatDay(night.date)}</p>
