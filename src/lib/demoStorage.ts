@@ -10,6 +10,8 @@ const DEMO_KEYS = [
   DEMO_CONTEXT_KEY,
   "readysetroam.demo.trips.v1",
   "readysetroam.demo.profiles.v1",
+  "readysetroam.demo.snapshots.v2",
+  "readysetroam.demo.feedback.v2",
 ]
 
 export function resetDemoStorage() {

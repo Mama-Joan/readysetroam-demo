@@ -48,7 +48,7 @@ function publicGroup(who?: string) {
 
 function publicNotes(notes?: string) {
   if (!notes) return ""
-  if (/rest/i.test(notes)) return "Rest break at the apartment"
+  if (/rest break at the apartment/i.test(notes) || /^rest break$/i.test(notes.trim())) return /apartment/i.test(notes) ? "Rest break at the apartment" : "Rest break"
   if (/shorter walk/i.test(notes)) return "Shorter route, with an optional café break"
   if (PRIVATE.test(notes)) return ""
   return notes
@@ -66,7 +66,9 @@ export function toPublicTrip(trip: Trip, example: boolean): PublicTrip {
     destination: trip.destination,
     start: trip.start,
     end: trip.end,
-    summary: "A relaxed winter family holiday. All times are proposed, local to the listed city. Reconfirm details before travelling.",
+    summary: trip.id === "hokkaido-family-demo"
+      ? "A completed winter family sample. Shared and separate group plans stay visible. Private notes, booking details, and money stay off this page."
+      : "A relaxed winter family holiday. All times are proposed, local to the listed city. Reconfirm details before travelling.",
     example,
     days: trip.days.map((day) => ({
       id: day.id,
@@ -98,7 +100,9 @@ export function toPublicTrip(trip: Trip, example: boolean): PublicTrip {
       arriveDate: flight.arriveDate,
       arriveTime: flight.arriveTime,
     })),
-    prepNote: "Prepare winter layers and allow extra time. Reconfirm venue hours before travelling.",
+    prepNote: trip.id === "hokkaido-family-demo"
+      ? "This is a completed sample itinerary. Winter layers and extra travel time were part of the plan."
+      : "Prepare winter layers and allow extra time. Reconfirm venue hours before travelling.",
   }
 }
 

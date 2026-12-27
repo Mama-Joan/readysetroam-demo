@@ -5,7 +5,7 @@ import { TripPage } from "@/pages/TripPage"
 import { SharedTripPage } from "@/pages/SharedTripPage"
 import { HowItWorksPage } from "@/pages/HowItWorksPage"
 import { PlannerPage } from "@/pages/PlannerPage"
-import { ShareableItineraryPage, ShareRedirect } from "@/pages/ShareableItineraryPage"
+import { ShareableItineraryPage } from "@/pages/ShareableItineraryPage"
 import { DemoWalkthroughBanner } from "@/components/DemoWalkthroughBanner"
 import { Button } from "@/components/ui/button"
 import { demoBasePath, resetDemoStorage } from "@/lib/demoStorage"
@@ -46,7 +46,7 @@ export default function App() {
         <Route path="/instructions" element={<Navigate to="/" replace />} />
         <Route path="/guest" element={<SharedTripPage />} />
         <Route path="/share/melbourne-family" element={<ShareableItineraryPage />} />
-        <Route path="/share/hokkaido-family" element={<ShareRedirect />} />
+        <Route path="/share/hokkaido-family" element={<ShareableItineraryPage />} />
         <Route path="/share/:tripId" element={<ShareableItineraryPage />} />
         <Route path="/trip/:tripId" element={<TripPage />} />
         <Route

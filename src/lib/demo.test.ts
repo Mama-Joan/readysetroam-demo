@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { DEMO_TRIP_ID, MEMBER_IDS, PLANNING_TARGET, PLANNING_TOTAL, cloneTrip, melbourneTrip, planningEstimates } from "@/data/demoMelbourne"
+import { HOKKAIDO_TRIP_ID, cloneHokkaidoTrip, hokkaidoTrip } from "@/data/demoHokkaido"
+import { seedTrips } from "@/data/seed"
+import { tripTiming } from "@/lib/format"
+import { ensureSeedTrips, loadFeedback, loadSnapshots } from "@/lib/tripHistory"
 import { previewRainChange, previewRestRevision, protectedItemsUnchanged, rainAlreadyApplied } from "@/lib/demoRefine"
 import { DEMO_CONTEXT_KEY, DEMO_PROFILES_KEY, DEMO_TRIPS_KEY, resetDemoStorage } from "@/lib/demoStorage"
 import { addFamilyMember, applyProfileEdit, knownFamilyNotes, loadFamilyState, planRationale, removeFamilyMember, saveFamilyProfiles, saveTripContext, seedFamilyState, selectedProfiles } from "@/lib/familyContext"
@@ -130,5 +134,59 @@ describe("refinements and sharing", () => {
     expect(DEMO_TRIPS_KEY).toBe("readysetroam.demo.trips.v2")
     expect(DEMO_PROFILES_KEY).toBe("readysetroam.demo.profiles.v2")
     expect(DEMO_CONTEXT_KEY).toBe("readysetroam.demo.context.v2")
+  })
+})
+
+describe("Hokkaido history and two-trip demo", () => {
+  it("validates the sanitized Hokkaido trip and keeps the same family", () => {
+    const trip = validateTrip(cloneHokkaidoTrip())
+    expect(trip.id).toBe(HOKKAIDO_TRIP_ID)
+    expect(trip.title).toBe("A Winter Adventure in Hokkaido")
+    expect(trip.start).toBe("2026-12-09")
+    expect(trip.end).toBe("2026-12-18")
+    expect(trip.days).toHaveLength(10)
+    expect(trip.people.map((person) => person.id)).toEqual([...MEMBER_IDS])
+    expect(tripTiming(trip, "2026-12-27")).toBe("past")
+    expect(tripTiming(melbourneTrip, "2026-12-27")).toBe("upcoming")
+    const blob = JSON.stringify(trip)
+    expect(blob).not.toMatch(/Joan|Joash|Ashley|Josiah|Lawrance|SQ660|NH802|Trip.com|Expedia|Klook/)
+    expect(trip.stays.every((stay) => stay.confirmation === "")).toBe(true)
+    expect(trip.todos?.every((todo) => todo.done)).toBe(true)
+  })
+
+  it("seeds both trips without duplicating an existing Melbourne edit", () => {
+    const edited = { ...cloneTrip(), title: "Melbourne with the Tans, edited" }
+    localStorage.setItem(DEMO_TRIPS_KEY, JSON.stringify({ trips: [edited] }))
+    const trips = ensureSeedTrips([edited])
+    expect(trips.filter((trip) => trip.id === DEMO_TRIP_ID)).toHaveLength(1)
+    expect(trips.find((trip) => trip.id === DEMO_TRIP_ID)?.title).toBe("Melbourne with the Tans, edited")
+    expect(trips.some((trip) => trip.id === HOKKAIDO_TRIP_ID)).toBe(true)
+    expect(seedTrips.map((trip) => trip.id)).toEqual([DEMO_TRIP_ID, HOKKAIDO_TRIP_ID])
+  })
+
+  it("keeps a Hokkaido snapshot after a later family profile edit", () => {
+    ensureSeedTrips([])
+    const before = loadSnapshots()[HOKKAIDO_TRIP_ID]?.profiles.find((profile) => profile.memberId === "chloe")?.restRoutine
+    const state = seedFamilyState()
+    const edited = applyProfileEdit(state, "chloe", { restRoutine: "Rest by 13:00" }, "future")
+    saveFamilyProfiles(edited.household, edited.profiles)
+    expect(loadFamilyState().profiles.find((profile) => profile.memberId === "chloe")?.restRoutine).toBe("Rest by 13:00")
+    expect(loadSnapshots()[HOKKAIDO_TRIP_ID]?.profiles.find((profile) => profile.memberId === "chloe")?.restRoutine).toBe(before)
+    expect(hokkaidoTrip.people.some((person) => person.id === "chloe")).toBe(true)
+  })
+
+  it("builds a Hokkaido share view for the completed dates without private fields", () => {
+    const view = toPublicTrip(hokkaidoTrip, false)
+    expect(view.title).toBe("A Winter Adventure in Hokkaido")
+    expect(view.start).toBe("2026-12-09")
+    expect(view.end).toBe("2026-12-18")
+    expect(publicTripHasPrivateFields(view)).toBe(false)
+    expect(JSON.stringify(view)).not.toMatch(/420000|confirmation|dietaryNeeds/)
+    const reunion = view.days.find((day) => day.date === "2026-12-14")
+    expect(reunion?.stops.some((stop) => stop.group === "Together")).toBe(true)
+    const hakodate = view.days.find((day) => day.date === "2026-12-13")
+    expect(hakodate?.stops.some((stop) => stopVisible(stop.group, "Grandparents") && stop.group === "Grandparents")).toBe(true)
+    expect(hakodate?.stops.filter((stop) => stopVisible(stop.group, "Parents & kids")).every((stop) => stop.group !== "Grandparents")).toBe(true)
+    expect(loadFeedback().items.length).toBeGreaterThan(0)
   })
 })
