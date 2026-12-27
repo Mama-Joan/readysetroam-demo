@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { FamilyProfile, MemberId } from "@/data/demoMelbourne"
+import type { FamilyProfile, HouseholdPreferences, MemberId } from "@/data/demoMelbourne"
 import { useFamily } from "@/lib/familyStore"
 import type { ProfileEditScope } from "@/lib/familyContext"
 
@@ -13,7 +13,13 @@ const levelLabel = { must: "Must accommodate", prefer: "Prefer", flexible: "Flex
 export function FamilyPage() {
   const family = useFamily()
   const [editing, setEditing] = useState<MemberId | null>(null)
+  const [householdOpen, setHouseholdOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [removing, setRemoving] = useState<FamilyProfile | null>(null)
+  const [restPrompt, setRestPrompt] = useState(false)
   const profile = family.profiles.find((item) => item.memberId === editing) ?? null
+  const active = family.profiles.filter((item) => item.active)
+  const removed = family.profiles.filter((item) => !item.active)
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
@@ -24,21 +30,38 @@ export function FamilyPage() {
       </p>
 
       <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm">
-        <h2 className="text-2xl">{family.household.name}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Based in {family.household.homeCity} · {family.profiles.filter((item) => item.active).length} members · {family.household.summary}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-2xl">{family.household.name}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Based in {family.household.homeCity} · {active.length} members · {family.household.summary}</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => setHouseholdOpen(true)}>Edit household</Button>
+        </div>
         <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
           <li>{family.household.pace}</li>
           <li>{family.household.activityStart}</li>
           <li>{family.household.lunchAround}</li>
           <li>{family.household.accommodation}</li>
           <li>{family.household.hotelChanges}</li>
+          <li>{family.household.groupPlans}</li>
           <li>{family.household.transport}</li>
         </ul>
         <p className="mt-3 text-sm text-muted-foreground">Plan in {family.household.currency}. A trip budget belongs to that trip, not to the household.</p>
       </section>
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {family.profiles.filter((item) => item.active).map((item) => (
+      {restPrompt ? (
+        <div className="mt-4 rounded-3xl border bg-secondary p-4 text-sm">
+          <p>Chloe's rest time is now a trip preference. The saved itinerary has not changed yet.</p>
+          <Button asChild className="mt-3" size="sm"><Link to="/plan?rest=1">Preview the Day 3 times</Link></Button>
+        </div>
+      ) : null}
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button type="button" onClick={() => setAdding(true)}>Add a family member</Button>
+      </div>
+
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {active.map((item) => (
           <li key={item.memberId} className="rounded-3xl border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-full bg-secondary text-sm font-medium">{item.displayName.slice(0, 1)}</span>
@@ -49,24 +72,68 @@ export function FamilyPage() {
             </div>
             <p className="mt-3 text-sm">{item.interests}</p>
             <p className="mt-2 text-sm text-muted-foreground">{item.pace}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{levelLabel[item.levels.walking]}: {item.walking}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Diet: {item.dietaryNeeds.trim() ? item.dietaryNeeds : "Not specified"}</p>
-            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setEditing(item.memberId)}>Edit profile</Button>
+            <ul className="mt-3 grid gap-1 text-xs text-muted-foreground">
+              <li>{levelLabel[item.levels.restRoutine]}: {item.restRoutine}</li>
+              <li>{levelLabel[item.levels.mealTiming]}: {item.mealTiming}</li>
+              <li>{levelLabel[item.levels.walking]}: {item.walking}</li>
+              <li>{levelLabel[item.levels.accommodation]}: {item.accommodation}</li>
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">Diet: {item.dietaryNeeds.trim() ? item.dietaryNeeds : "Not specified"}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditing(item.memberId)}>Edit profile</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(item)}>Remove</Button>
+            </div>
           </li>
         ))}
       </ul>
+
+      {removed.length ? (
+        <section className="mt-6 rounded-3xl border p-4">
+          <h2 className="text-xl">Removed from future trips</h2>
+          <p className="mt-1 text-sm text-muted-foreground">These profiles are hidden from new planning. Saved trip people and itinerary stops stay as they were.</p>
+          <ul className="mt-3 grid gap-2">
+            {removed.map((item) => (
+              <li key={item.memberId} className="flex items-center justify-between gap-3 text-sm">
+                <span>{item.displayName}</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => { family.restoreMember(item.memberId); toast.success(`${item.displayName} is available for future trips again`) }}>Restore</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <p className="mt-6 text-sm text-muted-foreground">These profiles stay in this browser. They are fictional, and blank diet notes mean not specified.</p>
       <Button asChild variant="outline" className="mt-4">
         <Link to="/plan">Plan a trip</Link>
       </Button>
 
-      {profile ? <ProfileEditor profile={profile} onClose={() => setEditing(null)} /> : null}
+      {profile ? (
+        <ProfileEditor
+          profile={profile}
+          onClose={() => setEditing(null)}
+          onSaved={(scope, draft) => {
+            if (profile.memberId === "chloe" && draft.restRoutine.trim().toLowerCase() === "rest by 13:00" && (scope === "trip" || scope === "both")) setRestPrompt(true)
+          }}
+        />
+      ) : null}
+      {householdOpen ? <HouseholdEditor household={family.household} onClose={() => setHouseholdOpen(false)} /> : null}
+      {adding ? <AddMember onClose={() => setAdding(false)} /> : null}
+      {removing ? (
+        <ConfirmRemove
+          profile={removing}
+          onClose={() => setRemoving(null)}
+          onConfirm={() => {
+            family.removeMember(removing.memberId)
+            toast.success(`${removing.displayName} was removed from future trips. Saved trip details were kept.`)
+            setRemoving(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
 
-function ProfileEditor({ profile, onClose }: { profile: FamilyProfile; onClose: () => void }) {
+function ProfileEditor({ profile, onClose, onSaved }: { profile: FamilyProfile; onClose: () => void; onSaved: (scope: ProfileEditScope, draft: FamilyProfile) => void }) {
   const family = useFamily()
   const [draft, setDraft] = useState(profile)
   const [scope, setScope] = useState<ProfileEditScope | "">("")
@@ -78,6 +145,7 @@ function ProfileEditor({ profile, onClose }: { profile: FamilyProfile; onClose: 
     }
     family.saveProfile(profile.memberId, draft, scope)
     toast.success("Profile saved on this device")
+    onSaved(scope, draft)
     onClose()
   }
 
@@ -92,6 +160,7 @@ function ProfileEditor({ profile, onClose }: { profile: FamilyProfile; onClose: 
           <Field label="Meal timing" value={draft.mealTiming} onChange={(mealTiming) => setDraft({ ...draft, mealTiming })} />
           <Field label="Walking and stairs" value={draft.walking} onChange={(walking) => setDraft({ ...draft, walking })} />
           <Field label="Preferred transport" value={draft.transport} onChange={(transport) => setDraft({ ...draft, transport })} />
+          <Field label="Accommodation" value={draft.accommodation} onChange={(accommodation) => setDraft({ ...draft, accommodation })} />
           <Field label="Food notes, only if you want to add them" value={draft.dietaryNeeds} onChange={(dietaryNeeds) => setDraft({ ...draft, dietaryNeeds })} />
           <Field label="Notes" value={draft.notes} onChange={(notes) => setDraft({ ...draft, notes })} />
         </div>
@@ -104,6 +173,84 @@ function ProfileEditor({ profile, onClose }: { profile: FamilyProfile; onClose: 
         <p className="mt-3 text-sm text-muted-foreground">Saving a profile does not rewrite a saved itinerary. A trip change is offered separately.</p>
         <div className="mt-4 flex gap-2">
           <Button type="button" onClick={save}>Save profile</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HouseholdEditor({ household, onClose }: { household: HouseholdPreferences; onClose: () => void }) {
+  const family = useFamily()
+  const [draft, setDraft] = useState(household)
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-end bg-black/30 p-4 sm:place-items-center">
+      <div role="dialog" aria-labelledby="household-editor-title" className="max-h-[90svh] w-full max-w-lg overflow-auto rounded-3xl border bg-card p-5 shadow-lg">
+        <h2 id="household-editor-title" className="text-2xl">Household preferences</h2>
+        <div className="mt-4 grid gap-3">
+          <Field label="Household name" value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+          <Field label="Departure city" value={draft.homeCity} onChange={(homeCity) => setDraft({ ...draft, homeCity })} />
+          <Field label="Summary" value={draft.summary} onChange={(summary) => setDraft({ ...draft, summary })} />
+          <Field label="Pace" value={draft.pace} onChange={(pace) => setDraft({ ...draft, pace })} />
+          <Field label="Activity start" value={draft.activityStart} onChange={(activityStart) => setDraft({ ...draft, activityStart })} />
+          <Field label="Lunch" value={draft.lunchAround} onChange={(lunchAround) => setDraft({ ...draft, lunchAround })} />
+          <Field label="Accommodation" value={draft.accommodation} onChange={(accommodation) => setDraft({ ...draft, accommodation })} />
+          <Field label="Hotel changes" value={draft.hotelChanges} onChange={(hotelChanges) => setDraft({ ...draft, hotelChanges })} />
+          <Field label="Group plans" value={draft.groupPlans} onChange={(groupPlans) => setDraft({ ...draft, groupPlans })} />
+          <Field label="Transport" value={draft.transport} onChange={(transport) => setDraft({ ...draft, transport })} />
+          <Field label="Currency" value={draft.currency} onChange={(currency) => setDraft({ ...draft, currency })} />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">The Melbourne trip target stays on that trip. Saving household preferences does not change a saved budget.</p>
+        <div className="mt-4 flex gap-2">
+          <Button type="button" onClick={() => { family.saveHousehold(draft); toast.success("Household preferences saved on this device"); onClose() }}>Save household</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AddMember({ onClose }: { onClose: () => void }) {
+  const family = useFamily()
+  const [displayName, setDisplayName] = useState("")
+  const [relationship, setRelationship] = useState("")
+  const [age, setAge] = useState("")
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-end bg-black/30 p-4 sm:place-items-center">
+      <div role="dialog" aria-labelledby="add-member-title" className="w-full max-w-lg rounded-3xl border bg-card p-5 shadow-lg">
+        <h2 id="add-member-title" className="text-2xl">Add a family member</h2>
+        <div className="mt-4 grid gap-3">
+          <Field label="Name" value={displayName} onChange={setDisplayName} />
+          <Field label="Relationship" value={relationship} onChange={setRelationship} />
+          <Field label="Age at this trip" value={age} onChange={setAge} />
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">Diet stays not specified until someone adds a note. The Melbourne walkthrough still uses the original six travellers.</p>
+        <div className="mt-4 flex gap-2">
+          <Button type="button" onClick={() => {
+            const ageAtDemoTrip = Number(age)
+            if (!displayName.trim() || !Number.isFinite(ageAtDemoTrip) || ageAtDemoTrip < 0) {
+              toast.error("Add a name and an age for this trip.")
+              return
+            }
+            family.addMember({ displayName, relationship, ageAtDemoTrip })
+            toast.success(`${displayName.trim()} was added on this device`)
+            onClose()
+          }}>Add member</Button>
+          <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function ConfirmRemove({ profile, onClose, onConfirm }: { profile: FamilyProfile; onClose: () => void; onConfirm: () => void }) {
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-end bg-black/30 p-4 sm:place-items-center">
+      <div role="dialog" aria-labelledby="remove-member-title" className="w-full max-w-lg rounded-3xl border bg-card p-5 shadow-lg">
+        <h2 id="remove-member-title" className="text-2xl">Remove {profile.displayName}?</h2>
+        <p className="mt-3 text-sm text-muted-foreground">This hides the reusable profile from future trip selection. It does not delete saved trip people, stops, or other historic trip details.</p>
+        <div className="mt-4 flex gap-2">
+          <Button type="button" onClick={onConfirm}>Remove from future trips</Button>
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
         </div>
       </div>

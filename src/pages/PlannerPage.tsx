@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,7 @@ import {
 import { knownFamilyNotes, planRationale } from "@/lib/familyContext"
 import { useFamily } from "@/lib/familyStore"
 import { previewRainChange, previewRestRevision } from "@/lib/demoRefine"
-import { useTrips } from "@/lib/store"
+import { resolveTrip, useTrips } from "@/lib/store"
 import { validateTrip } from "@/lib/tripImport"
 import type { Trip } from "@/lib/types"
 
@@ -43,9 +43,26 @@ export function PlannerPage() {
   const [draft, setDraft] = useState<Trip>(() => cloneTrip())
   const [preview, setPreview] = useState<{ title: string; messages: string[]; trip: Trip; kind: "rain" | "rest" } | null>(null)
   const saved = trips.some((trip) => trip.id === DEMO_TRIP_ID)
-  const allSix = MEMBER_IDS.every((id) => family.context.selectedMemberIds.includes(id)) && family.context.selectedMemberIds.length === 6
+  const allSix = MEMBER_IDS.every((id) => family.context.selectedMemberIds.includes(id)) && family.context.selectedMemberIds.length === MEMBER_IDS.length
   const notes = knownFamilyNotes(family)
   const rationale = planRationale(family, family.context.rainApplied)
+  const chloeRest = family.context.overrides.chloe?.restRoutine ?? family.profiles.find((profile) => profile.memberId === "chloe")?.restRoutine
+
+  useEffect(() => {
+    if (params.get("rest") !== "1") return
+    const current = resolveTrip(DEMO_TRIP_ID, trips)?.trip ?? cloneTrip()
+    const next = previewRestRevision(current)
+    setDraft(current)
+    setStage("review")
+    setPreview({
+      title: chloeRest?.toLowerCase() === "rest by 13:00"
+        ? "Chloe's rest preference is now rest by 13:00. Lunch would move to 11:45, the return to 12:30, and rest to 13:00."
+        : "Chloe's current rest preference is still after lunch, so this Day 3 change is not offered yet.",
+      messages: chloeRest?.toLowerCase() === "rest by 13:00" ? next.messages : ["Edit Chloe's rest routine for this trip first."],
+      trip: chloeRest?.toLowerCase() === "rest by 13:00" ? next.trip : current,
+      kind: "rest",
+    })
+  }, [params, trips, chloeRest])
 
   const conversation = useMemo(() => {
     const lines = [
@@ -147,11 +164,16 @@ export function PlannerPage() {
           {stage === "context" ? (
             <div className="grid gap-3">
               <h2 className="text-2xl">What I know about your family</h2>
-              <ul className="grid gap-2 text-sm">
-                {notes.map((note) => (
-                  <li key={note.text} className="rounded-2xl border px-3 py-2">{note.text} <span className="text-muted-foreground">· {note.source}</span></li>
-                ))}
-              </ul>
+              {(["Preferences to reuse", "Constraints to check", "Trip-specific questions"] as const).map((group) => (
+                <div key={group}>
+                  <h3 className="text-lg">{group}</h3>
+                  <ul className="mt-2 grid gap-2 text-sm">
+                    {notes.filter((note) => note.group === group).map((note) => (
+                      <li key={note.text} className="rounded-2xl border px-3 py-2">{note.text} <span className="text-muted-foreground">· {note.source}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
               <p className="text-sm text-muted-foreground">Diet is not specified for anyone, so the planner does not assume a restriction. <Link className="text-primary underline" to="/family">Edit family profiles</Link></p>
               <Button type="button" onClick={() => { family.confirmContext(); setStage("talk"); setTurn(0); setDraftText(scriptedPlanner.opening) }}>Confirm family context</Button>
             </div>
@@ -163,10 +185,10 @@ export function PlannerPage() {
               {conversation.map((line, index) => (
                 <p key={index} className={`rounded-2xl px-3 py-2 text-sm ${line.role === "Planner" ? "bg-secondary" : "bg-muted"}`}><span className="font-medium">{line.role}: </span>{line.text}</p>
               ))}
+              {notice ? <p role="alert" className="text-sm text-destructive">{notice}</p> : null}
               {stage === "talk" ? (
                 <>
                   <Textarea value={draftText} onChange={(event) => setDraftText(event.target.value)} aria-label="Your reply" />
-                  {notice ? <p role="alert" className="text-sm text-destructive">{notice}</p> : null}
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" onClick={() => continueTalk(draftText)}>Send</Button>
                     <Button type="button" variant="outline" onClick={() => continueTalk(turn === 0 ? scriptedPlanner.opening : turn === 2 ? scriptedPlanner.reply1 : scriptedPlanner.reply2)}>Use example</Button>
@@ -221,7 +243,14 @@ export function PlannerPage() {
               <div className="flex flex-wrap gap-2">
                 <Button type="button" onClick={() => void saveDraft()}>{saved ? "Open saved itinerary" : "Save itinerary"}</Button>
                 <Button type="button" variant="outline" onClick={() => { const next = previewRainChange(draft); setPreview({ title: scriptedPlanner.rainReply, messages: next.messages, trip: next.trip, kind: "rain" }) }}>Refine with the rain example</Button>
-                <Button type="button" variant="outline" onClick={() => { family.saveProfile("chloe", { restRoutine: "Rest by 13:00" }, "trip"); const next = previewRestRevision(draft); setPreview({ title: "Chloe's rest preference for this trip is now rest by 13:00. Lunch would move to 11:45, the return to 12:30, and rest to 13:00.", messages: next.messages, trip: next.trip, kind: "rest" }) }}>Preview Chloe rest by 13:00</Button>
+                <Button type="button" variant="outline" onClick={() => {
+                  if (chloeRest?.toLowerCase() !== "rest by 13:00") {
+                    setNotice("Edit Chloe's rest routine to Rest by 13:00 for this trip, then preview the Day 3 times.")
+                    return
+                  }
+                  const next = previewRestRevision(draft)
+                  setPreview({ title: "Chloe's rest preference for this trip is now rest by 13:00. Lunch would move to 11:45, the return to 12:30, and rest to 13:00.", messages: next.messages, trip: next.trip, kind: "rest" })
+                }}>Preview Chloe rest by 13:00</Button>
                 <Button type="button" variant="ghost" onClick={() => { setDraft(cloneTrip()); setStage("who"); setTurn(0); toast.success("Draft discarded") }}>Discard draft</Button>
               </div>
               <p className="text-xs text-muted-foreground">{GROUP_PARENTS} and {GROUP_GRANDPARENTS} plans stay separate on split days.</p>

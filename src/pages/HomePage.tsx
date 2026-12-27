@@ -36,7 +36,7 @@ export function HomePage() {
 
       <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm">
         <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">Planning for your family</p>
-        <h2 className="mt-2 text-2xl">Tan family · 6 travellers, 3 generations</h2>
+        <h2 className="mt-2 text-2xl">{family.household.name} · {selected.length} travellers, 3 generations</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {selected.map((profile) => (
             <span key={profile.memberId} className="rounded-full bg-secondary px-3 py-1 text-sm">{profile.displayName}</span>
@@ -45,6 +45,7 @@ export function HomePage() {
         <div className="mt-3 flex flex-wrap gap-2 text-sm">
           {["Relaxed pace", "Afternoon rest", "Shorter walks"].map((chip) => <span key={chip} className="rounded-full border px-3 py-1">{chip}</span>)}
         </div>
+        <p className="mt-3 text-sm text-muted-foreground">{family.context.confirmed ? "These travellers are confirmed for the Melbourne plan." : "These travellers are shown for the example. Confirm who is coming in the planner before a draft is made."}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link to="/family">View / edit family profiles</Link></Button>
           <Button asChild variant="outline"><Link to="/plan">Choose travellers</Link></Button>
