@@ -5,7 +5,7 @@ const steps = [
   { label: "My family", to: "/family", match: (path: string) => path === "/family" },
   { label: "Plan a trip", to: "/plan", match: (path: string) => path === "/plan" || path === "/sample-draft" },
   { label: "My trips", to: "/trips", match: (path: string) => path === "/trips" || path.startsWith("/trip/") },
-  { label: "Share", to: "/share/melbourne-family", match: (path: string) => path.startsWith("/share/") || path === "/guest" },
+  { label: "Share", to: "/share/melbourne-family", match: (path: string) => path.startsWith("/share/") || path === "/guest", live: true },
 ]
 
 export function DemoWalkthroughBanner() {
@@ -33,7 +33,7 @@ export function DemoWalkthroughBanner() {
               to={step.to}
               className={`rounded-full border px-2.5 py-1 ${stepIndex === index ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground"}`}
             >
-              {stepIndex + 1}. {step.label}
+              {stepIndex + 1}. {step.label}{step.live ? " · Live" : ""}
             </Link>
           </li>
         ))}

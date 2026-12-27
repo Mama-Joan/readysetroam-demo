@@ -2,7 +2,8 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { DEMO_TRIP_ID, melbourneTrip } from "@/data/demoMelbourne"
+import { DEMO_TRIP_ID } from "@/data/demoMelbourne"
+import { HOKKAIDO_TRIP_ID } from "@/data/demoHokkaido"
 import { useFamily } from "@/lib/familyStore"
 import { formatRange, tripTiming, type TripTiming } from "@/lib/format"
 import { useTrips } from "@/lib/store"
@@ -66,7 +67,7 @@ export function HomePage() {
                     <p className="mt-2 text-sm text-muted-foreground">{group.empty}</p>
                   ) : (
                     <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {items.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+                      {items.map((trip) => <TripCard key={trip.id} trip={trip} onPlanExample={() => start(true)} />)}
                     </ul>
                   )}
                 </div>
@@ -108,31 +109,40 @@ export function HomePage() {
           ))}
         </div>
       </section>
-
-      <section className="mt-6 rounded-3xl border bg-card p-5 shadow-sm">
-        <p className="text-xs font-medium tracking-[0.16em] text-primary uppercase">Example itinerary</p>
-        <h2 className="mt-2 text-3xl">{melbourneTrip.title}</h2>
-        <p className="mt-2 text-sm">{formatRange(melbourneTrip.start, melbourneTrip.end)} · 2 adults, 2 children, 2 grandparents</p>
-        <p className="mt-2 text-sm text-muted-foreground">A relaxed winter holiday with animals, trains and time to rest.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button asChild><Link to={`/trip/${DEMO_TRIP_ID}`}>Explore itinerary</Link></Button>
-          <Button type="button" variant="outline" onClick={() => start(true)}>Try planning this trip</Button>
-        </div>
-      </section>
     </div>
   )
 }
 
-function TripCard({ trip }: { trip: Trip }) {
+function TripCard({ trip, onPlanExample }: { trip: Trip; onPlanExample: () => void }) {
   const timing = tripTiming(trip)
   const days = trip.days.length
+  const melbourne = trip.id === DEMO_TRIP_ID
+  const hokkaido = trip.id === HOKKAIDO_TRIP_ID
   return (
-    <li>
-      <Link to={`/trip/${trip.id}`} className="block rounded-3xl border bg-card p-5 shadow-sm">
-        <p className="text-xs font-medium tracking-wide text-primary uppercase">{statusLabel[timing]}</p>
-        <h3 className="mt-1 text-2xl">{trip.title}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)} · {days} days · {trip.people.length} travellers</p>
-      </Link>
+    <li className="rounded-3xl border bg-card p-5 shadow-sm">
+      <p className="text-xs font-medium tracking-wide text-primary uppercase">{statusLabel[timing]}</p>
+      <h3 className="mt-1 text-2xl">{trip.title}</h3>
+      <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)} · {days} days · {trip.people.length} travellers</p>
+      {melbourne ? (
+        <>
+          <p className="mt-2 text-sm">{trip.party}</p>
+          <p className="mt-2 text-sm text-muted-foreground">A relaxed winter holiday with animals, trains and time to rest.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button asChild><Link to={`/trip/${DEMO_TRIP_ID}`}>Explore itinerary</Link></Button>
+            <Button type="button" variant="outline" onClick={onPlanExample}>Try planning this trip</Button>
+          </div>
+        </>
+      ) : null}
+      {hokkaido ? (
+        <div className="mt-4">
+          <Button asChild variant="outline"><Link to={`/trip/${HOKKAIDO_TRIP_ID}`}>View details</Link></Button>
+        </div>
+      ) : null}
+      {!melbourne && !hokkaido ? (
+        <div className="mt-4">
+          <Button asChild variant="outline"><Link to={`/trip/${trip.id}`}>Open trip</Link></Button>
+        </div>
+      ) : null}
     </li>
   )
 }

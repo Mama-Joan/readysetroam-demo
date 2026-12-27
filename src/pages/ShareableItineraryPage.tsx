@@ -33,7 +33,8 @@ export function ShareableItineraryPage() {
   if (!resolved) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-3xl">This share link is not part of the demo.</h1>
+        <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
+        <h1 className="mt-3 text-3xl">This share link is not part of the demo.</h1>
         <Button asChild className="mt-6"><Link to="/">Back home</Link></Button>
       </main>
     )
@@ -53,6 +54,7 @@ export function ShareableItineraryPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+      <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
       <p className="text-sm text-muted-foreground">ReadySetRoam demo · Shareable itinerary · View only</p>
       {view.example ? <p className="text-sm font-medium text-primary">Example itinerary</p> : null}
       <h1 className="text-4xl text-balance">{view.title}</h1>
