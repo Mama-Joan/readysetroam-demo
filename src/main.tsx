@@ -2,6 +2,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router-dom"
 import { Toaster } from "@/components/ui/sonner"
+import { FamilyProvider } from "@/lib/familyStore"
 import { TripsProvider } from "@/lib/store"
 import App from "@/App"
 import "./index.css"
@@ -12,8 +13,10 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter basename={basename}>
       <TripsProvider>
-        <App />
-        <Toaster />
+        <FamilyProvider>
+          <App />
+          <Toaster />
+        </FamilyProvider>
       </TripsProvider>
     </BrowserRouter>
   </StrictMode>,
