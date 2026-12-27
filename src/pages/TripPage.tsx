@@ -27,7 +27,9 @@ import { nightRows } from "@/lib/nights"
 import { previewRainChange, previewRestRevision } from "@/lib/demoRefine"
 import { planRationale } from "@/lib/familyContext"
 import { useFamily } from "@/lib/familyStore"
+import { HOKKAIDO_TRIP_ID } from "@/data/demoHokkaido"
 import { isPublishedTrip, resolveTrip, useTrips } from "@/lib/store"
+import { loadSnapshots } from "@/lib/tripHistory"
 import type { BudgetLine, Day, Flight, Person, Place, Stay, Stop, StopKind, Trip } from "@/lib/types"
 
 const kindLabel: Record<StopKind, string> = {
@@ -42,9 +44,9 @@ const kindLabel: Record<StopKind, string> = {
 }
 
 const timingLabel = {
-  upcoming: "Coming up",
-  "on-trip": "On the road",
-  past: "Past trip",
+  upcoming: "Planning",
+  "on-trip": "Ongoing",
+  past: "Completed",
 } as const
 
 function routeEnd(route: string) {
@@ -174,6 +176,8 @@ export function TripPage() {
   }
 
   const current = trip
+  const completed = tripTiming(trip) === "past"
+  const snapshot = loadSnapshots()[trip.id]
   const people = current.people.map((person) => person.name)
   const balances = groupBalances(current)
   const nights = nightRows(current)
@@ -275,7 +279,7 @@ export function TripPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link to="/share/melbourne-family">Share itinerary</Link>
+            <Link to={trip.id === HOKKAIDO_TRIP_ID ? "/share/hokkaido-family" : "/share/melbourne-family"}>Share itinerary</Link>
           </Button>
           {example ? (
             <Button type="button" onClick={() => void addTrip(trip).then(() => toast.success("Itinerary saved in My trips")).catch((error) => toast.error(String(error.message ?? error)))}>
@@ -299,7 +303,13 @@ export function TripPage() {
       <p className="mt-4 text-sm text-muted-foreground">
         {example ? "This is the example itinerary. It is not in My trips until you save it." : "Changes are saved in this browser. Reset demo clears saved demo trips and family edits."}
       </p>
-      {!example ? (
+      {completed ? (
+        <section className="mt-4 rounded-3xl border bg-card p-4 shadow-sm">
+          <h2 className="text-xl">Completed sample trip</h2>
+          <p className="mt-2 text-sm text-muted-foreground">This holiday is finished. The itinerary, stays, flights, illustrative expenses, and completed to-dos stay here as travel history. Later family profile edits do not rewrite this trip.</p>
+          {snapshot ? <p className="mt-2 text-sm">Recorded for this trip: {snapshot.profiles.map((profile) => profile.displayName).join(", ")}.</p> : null}
+        </section>
+      ) : !example ? (
         <section className="mt-4 rounded-3xl border bg-card p-4 shadow-sm">
           <h2 className="text-xl">Ask to refine this plan</h2>
           <p className="mt-2 text-sm text-muted-foreground">Sample planner responses only. Nothing changes until you apply a preview.</p>
@@ -509,7 +519,9 @@ export function TripPage() {
         <TabsContent value="stays" className="mt-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-sm text-muted-foreground">
-              {openNights > 0
+              {completed
+                ? "Accommodation history for this completed sample trip. These records are illustrative."
+                : openNights > 0
                 ? `${openNights} night${openNights === 1 ? "" : "s"} still need a bed for someone. Open nights are marked in rose.`
                 : "Every night on this trip has a hotel for the people who already have a booking."}
             </p>
@@ -592,7 +604,7 @@ export function TripPage() {
         <TabsContent value="flights" className="mt-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-sm text-muted-foreground">
-              Each group keeps its own legs. A rose card still needs a time, a city, or a flight number from the sheet.
+              {completed ? "Illustrative flight history for this completed sample. These are not confirmed bookings." : "Each group keeps its own legs. A rose card still needs a time, a city, or a flight number from the sheet."}
             </p>
             <Button type="button" onClick={() => setFlightDraft({ flight: blankFlight(people[0] ?? ""), creating: true })}>
               Add a flight
@@ -627,7 +639,7 @@ export function TripPage() {
                                 </p>
                                 {flight.number ? <p className="text-xs text-muted-foreground">{flight.number}</p> : null}
                               </div>
-                              {open ? <Badge variant="secondary">Needs detail</Badge> : <Badge>Booked</Badge>}
+                              {completed ? <Badge variant="secondary">Sample record</Badge> : open ? <Badge variant="secondary">Needs detail</Badge> : <Badge>Booked</Badge>}
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                               <div>
@@ -664,7 +676,7 @@ export function TripPage() {
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm text-muted-foreground">
-                Split a line across groups. The cards show what each group owes you, and what you owe them. Those balances stay in this browser.
+                {completed ? "Illustrative sample expenses for this completed trip. These figures are not the family's actual spending." : "Split a line across groups. The cards show what each group owes you, and what you owe them. Those balances stay in this browser."}
               </p>
               <p className="mt-2 font-display text-3xl">{moneySummary(trip)}</p>
             </div>
@@ -727,7 +739,7 @@ export function TripPage() {
 
         <TabsContent value="people" className="mt-4">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">These are the travellers selected for this trip. Reusable family profiles live in <Link className="text-primary underline" to="/family">My family</Link>.</p>
+            <p className="text-sm text-muted-foreground">{completed ? "These travellers were recorded for this completed trip. Later family profile edits do not change this list." : "These are the travellers selected for this trip."} Reusable family profiles live in <Link className="text-primary underline" to="/family">My family</Link>.</p>
             <Button type="button" onClick={() => setPersonDraft({ person: blankPerson(), creating: true })}>
               Add a person
             </Button>

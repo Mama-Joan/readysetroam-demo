@@ -20,10 +20,11 @@ import { knownFamilyNotes, planRationale } from "@/lib/familyContext"
 import { useFamily } from "@/lib/familyStore"
 import { previewRainChange, previewRestRevision } from "@/lib/demoRefine"
 import { resolveTrip, useTrips } from "@/lib/store"
+import { loadFeedback, saveFeedback } from "@/lib/tripHistory"
 import { validateTrip } from "@/lib/tripImport"
 import type { Trip } from "@/lib/types"
 
-type Stage = "who" | "context" | "talk" | "review"
+type Stage = "who" | "context" | "feedback" | "talk" | "review"
 
 const presets: { label: string; ids: MemberId[] }[] = [
   { label: "All six", ids: [...MEMBER_IDS] },
@@ -33,7 +34,7 @@ const presets: { label: string; ids: MemberId[] }[] = [
 
 export function PlannerPage() {
   const family = useFamily()
-  const { trips, addTrip } = useTrips()
+  const { trips, addTrip, updateTrip } = useTrips()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [stage, setStage] = useState<Stage>("who")
@@ -42,7 +43,10 @@ export function PlannerPage() {
   const [notice, setNotice] = useState("")
   const [draft, setDraft] = useState<Trip>(() => cloneTrip())
   const [preview, setPreview] = useState<{ title: string; messages: string[]; trip: Trip; kind: "rain" | "rest" } | null>(null)
-  const saved = trips.some((trip) => trip.id === DEMO_TRIP_ID)
+  const [feedbackChoice, setFeedbackChoice] = useState<boolean | null>(() => loadFeedback().appliesToMelbourne)
+  const savedTrip = trips.find((trip) => trip.id === DEMO_TRIP_ID)
+  const saved = Boolean(savedTrip)
+  const feedback = loadFeedback()
   const allSix = MEMBER_IDS.every((id) => family.context.selectedMemberIds.includes(id)) && family.context.selectedMemberIds.length === MEMBER_IDS.length
   const notes = knownFamilyNotes(family)
   const rationale = planRationale(family, family.context.rainApplied)
@@ -65,16 +69,21 @@ export function PlannerPage() {
   }, [params, trips, chloeRest])
 
   const conversation = useMemo(() => {
+    const historyLine = feedbackChoice
+      ? " From the completed Hokkaido trip, previous-trip feedback said separate group activities helped the grandparents, the children enjoyed hands-on snow play, long outings needed rest breaks, and private transfers helped with three generations. I'll use those notes only because you confirmed they still apply."
+      : " I will not treat the Hokkaido notes as a permanent requirement for Melbourne."
     const lines = [
       { role: "You", text: scriptedPlanner.opening },
-      { role: "AI-assisted planner", text: "Of course, Rachel. Are Daniel, Ethan, Chloe, Grandpa and Grandma coming with you? I remember Ethan loves trains and animals, Chloe needs a rest after lunch, and Grandma prefers shorter walks and fewer stairs. I'll use those preferences if they still fit. What dates are you travelling, and are there any must-dos for this trip?" },
+      { role: "AI-assisted planner", text: `Of course, Rachel. Are Daniel, Ethan, Chloe, Grandpa and Grandma coming with you? Family profiles say Ethan loves trains and animals, Chloe needs a rest after lunch, and Grandma prefers shorter walks and fewer stairs.${historyLine} I'll use those preferences if they still fit. What dates are you travelling, and are there any must-dos for this trip?` },
       { role: "You", text: scriptedPlanner.reply1 },
       { role: "AI-assisted planner", text: "I'll keep your usual relaxed mornings, one-base preference, kitchen, laundry and lift access in mind. I'll include a proper lunch and rest break and quieter options for your parents. Is there a particular area you prefer, what's your budget for this trip, and are any bookings already confirmed? Will you be driving or using transfers or day tours?" },
       { role: "You", text: scriptedPlanner.reply2 },
-      { role: "AI-assisted planner", text: "Here's a relaxed 7-day Melbourne plan. I've kept one accommodation base, paired activities within the same area, and placed your longer day trips on separate days. There are shorter options for your parents, an indoor wet-weather alternative, and flexibility to skip the penguin outing if the children are too tired. The illustrative estimate is S$9,800 for six people, before any actual quotes. Let's review it together." },
+      { role: "AI-assisted planner", text: feedbackChoice
+        ? "Here's a relaxed 7-day Melbourne plan. Family profiles kept one accommodation base, a lunch and rest break, and quieter options for your parents. Previous-trip feedback from Hokkaido also supports separate group time, hands-on activities for the children, rest breaks on longer days, and private transfers. The illustrative estimate is S$9,800 for six people, before any actual quotes. Let's review it together."
+        : "Here's a relaxed 7-day Melbourne plan. I've kept one accommodation base, paired activities within the same area, and placed your longer day trips on separate days. There are shorter options for your parents, an indoor wet-weather alternative, and flexibility to skip the penguin outing if the children are too tired. The illustrative estimate is S$9,800 for six people, before any actual quotes. Let's review it together." },
     ]
     return lines.slice(0, Math.max(1, turn))
-  }, [turn])
+  }, [turn, feedbackChoice])
 
   function unsupported(text: string) {
     const value = text.toLowerCase()
@@ -99,21 +108,31 @@ export function PlannerPage() {
     }
     if (turn === 4) {
       setTurn(6)
-      setDraft(cloneTrip())
+      setDraft(savedTrip ? structuredClone(savedTrip) : cloneTrip())
       setStage("review")
     }
   }
 
   async function saveDraft() {
+    const trip = validateTrip({ ...draft, id: DEMO_TRIP_ID, people: peopleFromProfiles(family.profiles, family.context.selectedMemberIds) })
     if (saved) {
-      toast.message("This Melbourne itinerary is already in My trips.")
+      await updateTrip(trip)
+      toast.success("Saved Melbourne itinerary updated")
       navigate(`/trip/${DEMO_TRIP_ID}`)
       return
     }
-    const trip = validateTrip({ ...draft, people: peopleFromProfiles(family.profiles, family.context.selectedMemberIds) })
     await addTrip(trip)
     toast.success("Itinerary saved in My trips")
     navigate(`/trip/${DEMO_TRIP_ID}`)
+  }
+
+  function confirmFeedback(applies: boolean) {
+    saveFeedback({ items: feedback.items, appliesToMelbourne: applies })
+    setFeedbackChoice(applies)
+    family.confirmContext()
+    setStage("talk")
+    setTurn(0)
+    setDraftText(scriptedPlanner.opening)
   }
 
   return (
@@ -124,7 +143,7 @@ export function PlannerPage() {
           <p className="mt-3 text-xs font-medium tracking-[0.18em] text-primary uppercase">Plan a trip</p>
           <h1 className="mt-2 text-4xl">Melbourne family planner</h1>
         </div>
-        <Button type="button" variant="outline" onClick={() => stage === "who" ? navigate("/") : setStage(stage === "review" ? "talk" : stage === "talk" ? "context" : "who")}>Back</Button>
+        <Button type="button" variant="outline" onClick={() => stage === "who" ? navigate("/") : setStage(stage === "review" ? "talk" : stage === "talk" ? "feedback" : stage === "feedback" ? "context" : "who")}>Back</Button>
       </div>
       <p className="mt-3 text-sm text-muted-foreground">Interactive demo. Sample planner responses. No live bookings or account required.</p>
       <ol className="mt-4 flex flex-wrap gap-2 text-sm">
@@ -176,7 +195,32 @@ export function PlannerPage() {
                 </div>
               ))}
               <p className="text-sm text-muted-foreground">Diet is not specified for anyone, so the planner does not assume a restriction. <Link className="text-primary underline" to="/family">Edit family profiles</Link></p>
-              <Button type="button" onClick={() => { family.confirmContext(); setStage("talk"); setTurn(0); setDraftText(scriptedPlanner.opening) }}>Confirm family context</Button>
+              <Button type="button" onClick={() => setStage("feedback")}>Confirm family context</Button>
+            </div>
+          ) : null}
+
+          {stage === "feedback" ? (
+            <div className="grid gap-3">
+              <h2 className="text-2xl">Do the Hokkaido preferences still apply?</h2>
+              <p className="text-sm text-muted-foreground">Family profiles are the current household notes. Previous-trip feedback comes from the completed Hokkaido sample and is not a permanent requirement.</p>
+              <div>
+                <h3 className="text-lg">Family profile</h3>
+                <ul className="mt-2 grid gap-2 text-sm">
+                  {notes.filter((note) => note.source === "Family profile").map((note) => (
+                    <li key={note.text} className="rounded-2xl border px-3 py-2">{note.text} <span className="text-muted-foreground">· Family profile</span></li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-lg">Previous-trip feedback</h3>
+                <ul className="mt-2 grid gap-2 text-sm">
+                  {feedback.items.map((item) => <li key={item} className="rounded-2xl border px-3 py-2">{item} <span className="text-muted-foreground">· Previous-trip feedback</span></li>)}
+                </ul>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" onClick={() => confirmFeedback(true)}>Yes, these still apply</Button>
+                <Button type="button" variant="outline" onClick={() => confirmFeedback(false)}>No, plan Melbourne without them</Button>
+              </div>
             </div>
           ) : null}
 
@@ -242,7 +286,8 @@ export function PlannerPage() {
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2">
-                <Button type="button" onClick={() => void saveDraft()}>{saved ? "Open saved itinerary" : "Save itinerary"}</Button>
+                <Button type="button" onClick={() => void saveDraft()}>{saved ? "Update saved itinerary" : "Save itinerary"}</Button>
+                {saved ? <Button type="button" variant="outline" onClick={() => navigate(`/trip/${DEMO_TRIP_ID}`)}>Open saved itinerary</Button> : null}
                 <Button type="button" variant="outline" onClick={() => { const next = previewRainChange(draft); setPreview({ title: scriptedPlanner.rainReply, messages: next.messages, trip: next.trip, kind: "rain" }) }}>Refine with the rain example</Button>
                 <Button type="button" variant="outline" onClick={() => {
                   if (chloeRest?.toLowerCase() !== "rest by 13:00") {

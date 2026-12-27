@@ -5,13 +5,20 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { FamilyProfile, HouseholdPreferences, MemberId } from "@/data/demoMelbourne"
+import { HOKKAIDO_TRIP_ID } from "@/data/demoHokkaido"
 import { useFamily } from "@/lib/familyStore"
 import type { ProfileEditScope } from "@/lib/familyContext"
+import { formatRange, tripTiming } from "@/lib/format"
+import { useTrips } from "@/lib/store"
+import { loadFeedback, loadSnapshots } from "@/lib/tripHistory"
 
 const levelLabel = { must: "Must accommodate", prefer: "Prefer", flexible: "Flexible" } as const
 
 export function FamilyPage() {
   const family = useFamily()
+  const { trips } = useTrips()
+  const feedback = loadFeedback()
+  const snapshots = loadSnapshots()
   const [editing, setEditing] = useState<MemberId | null>(null)
   const [householdOpen, setHouseholdOpen] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -102,6 +109,34 @@ export function FamilyPage() {
           </ul>
         </section>
       ) : null}
+
+      <section className="mt-8 rounded-3xl border bg-card p-5 shadow-sm">
+        <h2 className="text-2xl">Travel history</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Past and upcoming trips for this household. Each trip keeps its own family snapshot, so later profile edits do not rewrite a completed holiday.</p>
+        <ul className="mt-4 grid gap-3">
+          {trips.map((trip) => {
+            const timing = tripTiming(trip)
+            const snapshot = snapshots[trip.id]
+            return (
+              <li key={trip.id} className="rounded-2xl border p-4">
+                <p className="text-xs font-medium tracking-wide text-primary uppercase">{timing === "past" ? "Completed" : timing === "on-trip" ? "Ongoing" : "Planning"}</p>
+                <h3 className="mt-1 text-xl">{trip.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)} · {trip.days.length} days · {trip.people.length} travellers</p>
+                {snapshot ? <p className="mt-2 text-sm">Snapshot: {snapshot.profiles.map((profile) => `${profile.displayName} (${profile.restRoutine})`).join(", ")}</p> : null}
+                <Button asChild variant="outline" size="sm" className="mt-3"><Link to={`/trip/${trip.id}`}>Open trip</Link></Button>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="mt-5">
+          <h3 className="text-lg">Seeded Hokkaido feedback</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Fictional sample notes from the completed Hokkaido trip. They can inform Melbourne planning only after you confirm they still apply.</p>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {feedback.items.map((item) => <li key={item} className="rounded-2xl border px-3 py-2">{item} <span className="text-muted-foreground">· Previous-trip feedback</span></li>)}
+          </ul>
+          {trips.some((trip) => trip.id === HOKKAIDO_TRIP_ID) ? <p className="mt-3 text-sm text-muted-foreground">These notes belong to A Winter Adventure in Hokkaido.</p> : null}
+        </div>
+      </section>
 
       <p className="mt-6 text-sm text-muted-foreground">These profiles stay in this browser. They are fictional, and blank diet notes mean not specified.</p>
       <Button asChild variant="outline" className="mt-4">

@@ -15,10 +15,16 @@ const prompts = [
 ]
 
 const tripGroups: { timing: TripTiming; title: string; empty: string }[] = [
-  { timing: "past", title: "Past trips", empty: "No past trips yet." },
-  { timing: "on-trip", title: "Current trips", empty: "No trip is underway today." },
   { timing: "upcoming", title: "Upcoming trips", empty: "No upcoming trips yet." },
+  { timing: "on-trip", title: "Ongoing trips", empty: "No trip is underway today." },
+  { timing: "past", title: "Past trips", empty: "No past trips yet." },
 ]
+
+const statusLabel = {
+  upcoming: "Planning",
+  "on-trip": "Ongoing",
+  past: "Completed",
+} as const
 
 export function HomePage() {
   const { trips } = useTrips()
@@ -39,7 +45,7 @@ export function HomePage() {
       <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
       <h1 className="mt-3 max-w-3xl text-4xl text-balance sm:text-5xl">My trips</h1>
       <p className="mt-4 max-w-2xl text-base text-muted-foreground">
-        Trips already in the plan come first, including past, current, and upcoming trips. Family planning and the next trip idea sit below them.
+        Upcoming, ongoing, and past trips come first. Family planning and the next trip idea sit below them.
       </p>
 
       <section className="mt-8" id="my-trips">
@@ -52,6 +58,7 @@ export function HomePage() {
           <div className="grid gap-6">
             {tripGroups.map((group) => {
               const items = trips.filter((trip) => tripTiming(trip) === group.timing)
+              if (group.timing === "on-trip" && items.length === 0) return null
               return (
                 <div key={group.timing}>
                   <h2 className="text-2xl">{group.title}</h2>
@@ -117,11 +124,14 @@ export function HomePage() {
 }
 
 function TripCard({ trip }: { trip: Trip }) {
+  const timing = tripTiming(trip)
+  const days = trip.days.length
   return (
     <li>
       <Link to={`/trip/${trip.id}`} className="block rounded-3xl border bg-card p-5 shadow-sm">
-        <h3 className="text-2xl">{trip.title}</h3>
-        <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)}</p>
+        <p className="text-xs font-medium tracking-wide text-primary uppercase">{statusLabel[timing]}</p>
+        <h3 className="mt-1 text-2xl">{trip.title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground">{formatRange(trip.start, trip.end)} · {days} days · {trip.people.length} travellers</p>
       </Link>
     </li>
   )
