@@ -1,7 +1,9 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react"
 import { DEMO_TRIP_ID } from "@/data/demoMelbourne"
+import { HOKKAIDO_TRIP_ID } from "@/data/demoHokkaido"
 import { exampleTrip, seedTripById } from "@/data/seed"
 import { DEMO_TRIPS_KEY } from "@/lib/demoStorage"
+import { ensureSeedTrips } from "@/lib/tripHistory"
 import type { Trip } from "@/lib/types"
 
 const STORAGE_KEY = DEMO_TRIPS_KEY
@@ -13,24 +15,24 @@ function clone<T>(value: T): T {
 export function loadTrips(): Trip[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
+    if (!raw) return ensureSeedTrips([])
     const parsed = JSON.parse(raw) as { trips?: Trip[] }
-    if (!Array.isArray(parsed.trips)) return []
-    return parsed.trips
+    if (!Array.isArray(parsed.trips)) return ensureSeedTrips([])
+    return ensureSeedTrips(parsed.trips)
   } catch {
-    return []
+    return ensureSeedTrips([])
   }
 }
 
 export function isPublishedTrip(id: string) {
-  return id === DEMO_TRIP_ID
+  return id === DEMO_TRIP_ID || id === HOKKAIDO_TRIP_ID
 }
 
 export function resolveTrip(tripId: string | undefined, trips: Trip[]) {
   if (!tripId) return null
   const saved = trips.find((trip) => trip.id === tripId)
   if (saved) return { trip: saved, example: false }
-  if (tripId === DEMO_TRIP_ID) return { trip: exampleTrip(), example: true }
+  if (tripId === DEMO_TRIP_ID || tripId === HOKKAIDO_TRIP_ID) return { trip: exampleTrip(tripId), example: true }
   return null
 }
 
