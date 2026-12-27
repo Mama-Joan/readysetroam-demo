@@ -67,11 +67,11 @@ export function PlannerPage() {
   const conversation = useMemo(() => {
     const lines = [
       { role: "You", text: scriptedPlanner.opening },
-      { role: "Planner", text: "Of course, Rachel. Are Daniel, Ethan, Chloe, Grandpa and Grandma coming with you? I remember Ethan loves trains and animals, Chloe needs a rest after lunch, and Grandma prefers shorter walks and fewer stairs. I'll use those preferences if they still fit. What dates are you travelling, and are there any must-dos for this trip?" },
+      { role: "AI-assisted planner", text: "Of course, Rachel. Are Daniel, Ethan, Chloe, Grandpa and Grandma coming with you? I remember Ethan loves trains and animals, Chloe needs a rest after lunch, and Grandma prefers shorter walks and fewer stairs. I'll use those preferences if they still fit. What dates are you travelling, and are there any must-dos for this trip?" },
       { role: "You", text: scriptedPlanner.reply1 },
-      { role: "Planner", text: "I'll keep your usual relaxed mornings, one-base preference, kitchen, laundry and lift access in mind. I'll include a proper lunch and rest break and quieter options for your parents. Is there a particular area you prefer, what's your budget for this trip, and are any bookings already confirmed? Will you be driving or using transfers or day tours?" },
+      { role: "AI-assisted planner", text: "I'll keep your usual relaxed mornings, one-base preference, kitchen, laundry and lift access in mind. I'll include a proper lunch and rest break and quieter options for your parents. Is there a particular area you prefer, what's your budget for this trip, and are any bookings already confirmed? Will you be driving or using transfers or day tours?" },
       { role: "You", text: scriptedPlanner.reply2 },
-      { role: "Planner", text: "Here's a relaxed 7-day Melbourne plan. I've kept one accommodation base, paired activities within the same area, and placed your longer day trips on separate days. There are shorter options for your parents, an indoor wet-weather alternative, and flexibility to skip the penguin outing if the children are too tired. The illustrative estimate is S$9,800 for six people, before any actual quotes. Let's review it together." },
+      { role: "AI-assisted planner", text: "Here's a relaxed 7-day Melbourne plan. I've kept one accommodation base, paired activities within the same area, and placed your longer day trips on separate days. There are shorter options for your parents, an indoor wet-weather alternative, and flexibility to skip the penguin outing if the children are too tired. The illustrative estimate is S$9,800 for six people, before any actual quotes. Let's review it together." },
     ]
     return lines.slice(0, Math.max(1, turn))
   }, [turn])
@@ -120,7 +120,8 @@ export function PlannerPage() {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">Plan a trip</p>
+          <p className="inline-flex rounded-full border border-primary/30 bg-secondary px-3 py-1 text-xs font-semibold tracking-wide text-primary uppercase">In Planning</p>
+          <p className="mt-3 text-xs font-medium tracking-[0.18em] text-primary uppercase">Plan a trip</p>
           <h1 className="mt-2 text-4xl">Melbourne family planner</h1>
         </div>
         <Button type="button" variant="outline" onClick={() => stage === "who" ? navigate("/") : setStage(stage === "review" ? "talk" : stage === "talk" ? "context" : "who")}>Back</Button>
@@ -183,7 +184,7 @@ export function PlannerPage() {
             <div className="grid gap-3">
               <h2 className="text-2xl">Trip conversation</h2>
               {conversation.map((line, index) => (
-                <p key={index} className={`rounded-2xl px-3 py-2 text-sm ${line.role === "Planner" ? "bg-secondary" : "bg-muted"}`}><span className="font-medium">{line.role}: </span>{line.text}</p>
+                <p key={index} className={`rounded-2xl px-3 py-2 text-sm ${line.role === "AI-assisted planner" ? "bg-secondary" : "bg-muted"}`}><span className="text-base font-bold text-foreground">{line.role === "You" ? "You" : "AI-assisted planner"}: </span>{line.text}</p>
               ))}
               {notice ? <p role="alert" className="text-sm text-destructive">{notice}</p> : null}
               {stage === "talk" ? (

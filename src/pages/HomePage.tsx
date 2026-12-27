@@ -29,7 +29,8 @@ export function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
-      <h1 className="max-w-3xl text-4xl text-balance sm:text-5xl">Family trips, made easier.</h1>
+      <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
+      <h1 className="mt-3 max-w-3xl text-4xl text-balance sm:text-5xl">Family trips, made easier.</h1>
       <p className="mt-4 max-w-2xl text-base text-muted-foreground">
         Plan a holiday around everyone in your family. From the first idea to the last-minute change, ReadySetRoam helps you make the most of your time together.
       </p>
