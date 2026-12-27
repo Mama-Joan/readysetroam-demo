@@ -15,7 +15,7 @@ export type TripContext = {
   tripId: string
   selectedMemberIds: MemberId[]
   confirmed: boolean
-  overrides: Partial<Record<MemberId, Partial<Pick<FamilyProfile, "restRoutine">>>>
+  overrides: Partial<Record<MemberId, Partial<FamilyProfile>>>
   rainApplied: boolean
   restRevisionApplied: boolean
 }
@@ -96,15 +96,60 @@ export function effectiveProfile(state: FamilyState, memberId: MemberId) {
 
 export function knownFamilyNotes(state: FamilyState) {
   const selected = selectedProfiles(state)
-  const notes: { memberId: string; text: string; source: "Family profile" | "Trip request" }[] = []
+  const notes: { memberId: string; text: string; source: "Family profile" | "Trip request"; group: "Preferences to reuse" | "Constraints to check" | "Trip-specific questions" }[] = []
   for (const profile of selected) {
     const current = effectiveProfile(state, profile.memberId) ?? profile
-    if (profile.memberId === "chloe") notes.push({ memberId: profile.memberId, text: `Chloe: rest ${current.restRoutine.toLowerCase()}`, source: state.context.overrides.chloe?.restRoutine ? "Trip request" : "Family profile" })
-    if (profile.memberId === "grandma") notes.push({ memberId: profile.memberId, text: "Grandma: shorter walks and fewer stairs", source: "Family profile" })
-    if (profile.memberId === "ethan") notes.push({ memberId: profile.memberId, text: "Ethan: trains and animals", source: "Family profile" })
+    if (profile.memberId === "chloe") notes.push({ memberId: profile.memberId, text: `Chloe: rest ${current.restRoutine.toLowerCase()}`, source: state.context.overrides.chloe?.restRoutine ? "Trip request" : "Family profile", group: "Constraints to check" })
+    if (profile.memberId === "grandma") notes.push({ memberId: profile.memberId, text: "Grandma: shorter walks and fewer stairs", source: "Family profile", group: "Constraints to check" })
+    if (profile.memberId === "ethan") notes.push({ memberId: profile.memberId, text: "Ethan: trains and animals", source: "Family profile", group: "Preferences to reuse" })
   }
-  if (selected.length) notes.push({ memberId: "household", text: "Family: relaxed mornings and one accommodation base", source: "Family profile" })
+  if (selected.length) notes.push({ memberId: "household", text: `Family: ${state.household.pace.toLowerCase()}, ${state.household.lunchAround.toLowerCase()}, and one accommodation base`, source: "Family profile", group: "Preferences to reuse" })
+  if (selected.length) notes.push({ memberId: "household", text: "Diet is not specified for the selected travellers. Leave it unknown unless someone adds a note.", source: "Trip request", group: "Trip-specific questions" })
   return notes
+}
+
+export function addFamilyMember(state: FamilyState, input: { displayName: string; relationship: string; ageAtDemoTrip: number }): FamilyState {
+  const next = clone(state)
+  const base = input.displayName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "member"
+  let memberId = base
+  let n = 2
+  while (next.profiles.some((profile) => profile.memberId === memberId)) {
+    memberId = `${base}-${n}`
+    n += 1
+  }
+  next.profiles.push({
+    memberId,
+    householdId: next.household.householdId,
+    displayName: input.displayName.trim(),
+    relationship: input.relationship.trim() || "Family member",
+    ageAtDemoTrip: input.ageAtDemoTrip,
+    interests: "Not specified",
+    pace: "Not specified",
+    restRoutine: "Not specified",
+    mealTiming: "Not specified",
+    walking: "Not specified",
+    transport: "Not specified",
+    accommodation: "Not specified",
+    dietaryNeeds: "",
+    notes: "",
+    levels: { restRoutine: "flexible", walking: "flexible", mealTiming: "flexible", accommodation: "flexible" },
+    active: true,
+  })
+  return next
+}
+
+export function removeFamilyMember(state: FamilyState, memberId: string): FamilyState {
+  const next = clone(state)
+  next.profiles = next.profiles.map((profile) => profile.memberId === memberId ? { ...profile, active: false } : profile)
+  next.context.selectedMemberIds = next.context.selectedMemberIds.filter((id) => id !== memberId)
+  next.context.confirmed = false
+  return next
+}
+
+export function restoreFamilyMember(state: FamilyState, memberId: string): FamilyState {
+  const next = clone(state)
+  next.profiles = next.profiles.map((profile) => profile.memberId === memberId ? { ...profile, active: true } : profile)
+  return next
 }
 
 export function planRationale(state: FamilyState, rainApplied: boolean) {
@@ -125,8 +170,9 @@ export function applyProfileEdit(state: FamilyState, memberId: MemberId, patch: 
   if (scope === "future" || scope === "both") {
     next.profiles = next.profiles.map((profile) => profile.memberId === memberId ? { ...profile, ...patch, memberId } : profile)
   }
-  if ((scope === "trip" || scope === "both") && patch.restRoutine) {
-    next.context.overrides[memberId] = { ...next.context.overrides[memberId], restRoutine: patch.restRoutine }
+  if (scope === "trip" || scope === "both") {
+    const { memberId: _memberId, householdId: _householdId, active: _active, ...fields } = patch
+    next.context.overrides[memberId] = { ...next.context.overrides[memberId], ...fields }
   }
   return next
 }

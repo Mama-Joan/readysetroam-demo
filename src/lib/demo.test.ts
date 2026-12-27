@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { DEMO_TRIP_ID, MEMBER_IDS, PLANNING_TARGET, PLANNING_TOTAL, cloneTrip, melbourneTrip, planningEstimates } from "@/data/demoMelbourne"
 import { previewRainChange, previewRestRevision, protectedItemsUnchanged, rainAlreadyApplied } from "@/lib/demoRefine"
 import { DEMO_CONTEXT_KEY, DEMO_PROFILES_KEY, DEMO_TRIPS_KEY, resetDemoStorage } from "@/lib/demoStorage"
-import { applyProfileEdit, knownFamilyNotes, loadFamilyState, planRationale, saveFamilyProfiles, saveTripContext, seedFamilyState, selectedProfiles } from "@/lib/familyContext"
+import { addFamilyMember, applyProfileEdit, knownFamilyNotes, loadFamilyState, planRationale, removeFamilyMember, saveFamilyProfiles, saveTripContext, seedFamilyState, selectedProfiles } from "@/lib/familyContext"
 import { publicTripHasPrivateFields, stopVisible, toPublicTrip } from "@/lib/shareView"
 import { validateTrip } from "@/lib/tripImport"
 import { tripNights } from "@/lib/nights"
@@ -74,6 +74,24 @@ describe("family context", () => {
     expect(selectedProfiles(state).map((profile) => profile.memberId)).toEqual(["rachel", "ethan"])
     expect(knownFamilyNotes(state).some((note) => note.text.includes("Chloe"))).toBe(false)
     expect(state.profiles.every((profile) => profile.dietaryNeeds === "")).toBe(true)
+  })
+
+  it("saves household preferences without changing the trip budget", () => {
+    const state = seedFamilyState()
+    state.household = { ...state.household, pace: "Easy pace", lunchAround: "Lunch at 12:30" }
+    saveFamilyProfiles(state.household, state.profiles)
+    expect(loadFamilyState().household.pace).toBe("Easy pace")
+    expect(cloneTrip().budget).toEqual(melbourneTrip.budget)
+  })
+
+  it("adds a member and removes one without deleting saved trip people", () => {
+    const added = addFamilyMember(seedFamilyState(), { displayName: "Aunt Mei", relationship: "Aunt", ageAtDemoTrip: 40 })
+    expect(added.profiles.some((profile) => profile.displayName === "Aunt Mei" && profile.dietaryNeeds === "")).toBe(true)
+    const removed = removeFamilyMember(added, "grandma")
+    expect(removed.profiles.find((profile) => profile.memberId === "grandma")?.active).toBe(false)
+    expect(removed.context.selectedMemberIds.includes("grandma")).toBe(false)
+    expect(melbourneTrip.people.some((person) => person.id === "grandma")).toBe(true)
+    expect(removed.profiles.some((profile) => profile.memberId === "grandma")).toBe(true)
   })
 })
 

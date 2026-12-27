@@ -3,7 +3,7 @@ import type { Day, Place, Stop, Trip } from "@/lib/types"
 export const DEMO_TRIP_ID = "melbourne-family-demo"
 export const HOUSEHOLD_ID = "tan-family"
 export const MEMBER_IDS = ["daniel", "rachel", "ethan", "chloe", "grandpa", "grandma"] as const
-export type MemberId = (typeof MEMBER_IDS)[number]
+export type MemberId = string
 
 export const GROUP_TOGETHER = "Together"
 export const GROUP_PARENTS = "Parents & kids"

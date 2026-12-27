@@ -9,7 +9,7 @@ Changes stay in this browser under `readysetroam.demo.trips.v2`, `readysetroam.d
 ## Routes
 
 - `/` homepage and saved trips
-- `/family` reusable family profiles
+- `/family` reusable family profiles, including household preferences and add or remove a member
 - `/plan` scripted Melbourne planner
 - `/trip/melbourne-family-demo` example or saved itinerary
 - `/share/melbourne-family` read-only share view
