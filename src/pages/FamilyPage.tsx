@@ -23,7 +23,8 @@ export function FamilyPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
-      <p className="text-xs font-medium tracking-[0.18em] text-primary uppercase">My family</p>
+      <p className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold tracking-wide text-primary-foreground uppercase">Live</p>
+      <p className="mt-3 text-xs font-medium tracking-[0.18em] text-primary uppercase">My family</p>
       <h1 className="mt-2 text-4xl text-balance">Every family travels differently.</h1>
       <p className="mt-3 max-w-2xl text-base text-muted-foreground">
         Help ReadySetRoam understand your family's needs so your next itinerary fits everyone, not just the destination.

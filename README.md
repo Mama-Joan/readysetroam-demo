@@ -8,15 +8,15 @@ Changes stay in this browser under `readysetroam.demo.trips.v2`, `readysetroam.d
 
 ## Routes
 
-- `/` homepage and saved trips
+- `/` How it works, the landing page
+- `/trips` saved trips and the Melbourne example
 - `/family` reusable family profiles, including household preferences and add or remove a member
 - `/plan` scripted Melbourne planner
 - `/trip/melbourne-family-demo` example or saved itinerary
 - `/share/melbourne-family` read-only share view
 - `/guest` the same public view
-- `/how-it-works` the intended product journey
 
-`/sample-draft`, `/people`, `/instructions`, and `/share/hokkaido-family` redirect to the matching new pages.
+`/how-it-works`, `/sample-draft`, `/people`, `/instructions`, and `/share/hokkaido-family` redirect to the matching pages.
 
 ## Run it
 

@@ -6,6 +6,7 @@ import { SharedTripPage } from "@/pages/SharedTripPage"
 import { HowItWorksPage } from "@/pages/HowItWorksPage"
 import { PlannerPage } from "@/pages/PlannerPage"
 import { ShareableItineraryPage, ShareRedirect } from "@/pages/ShareableItineraryPage"
+import { DemoWalkthroughBanner } from "@/components/DemoWalkthroughBanner"
 import { Button } from "@/components/ui/button"
 import { demoBasePath, resetDemoStorage } from "@/lib/demoStorage"
 
@@ -25,22 +26,24 @@ export default function App() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="font-display text-2xl tracking-tight">ReadySetRoam</Link>
           <nav className="flex flex-wrap items-center gap-3" aria-label="Main">
+            <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">How it works</Link>
             <Link to="/plan" className="text-sm text-muted-foreground hover:text-foreground">Plan a trip</Link>
-            <Link to="/#my-trips" className="text-sm text-muted-foreground hover:text-foreground">My trips</Link>
+            <Link to="/trips" className="text-sm text-muted-foreground hover:text-foreground">My trips</Link>
             <Link to="/family" className="text-sm text-muted-foreground hover:text-foreground">My family</Link>
-            <Link to="/how-it-works" className="text-sm text-muted-foreground hover:text-foreground">How it works</Link>
             <Button type="button" variant="outline" size="sm" onClick={resetDemo}>Reset demo</Button>
           </nav>
         </div>
       </header>
+      <DemoWalkthroughBanner />
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HowItWorksPage />} />
+        <Route path="/trips" element={<HomePage />} />
         <Route path="/plan" element={<PlannerPage />} />
         <Route path="/sample-draft" element={<Navigate to="/plan" replace />} />
         <Route path="/family" element={<FamilyPage />} />
         <Route path="/people" element={<Navigate to="/family" replace />} />
-        <Route path="/how-it-works" element={<HowItWorksPage />} />
-        <Route path="/instructions" element={<Navigate to="/how-it-works" replace />} />
+        <Route path="/how-it-works" element={<Navigate to="/" replace />} />
+        <Route path="/instructions" element={<Navigate to="/" replace />} />
         <Route path="/guest" element={<SharedTripPage />} />
         <Route path="/share/melbourne-family" element={<ShareableItineraryPage />} />
         <Route path="/share/hokkaido-family" element={<ShareRedirect />} />
